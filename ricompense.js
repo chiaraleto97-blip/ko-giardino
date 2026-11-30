@@ -71,7 +71,7 @@ function gardenHTML() {
     <div class="gtile">${bonsai(g.bonsai)}<h4>${BONSAI[g.bonsai][1]}</h4><div class="st">${g.total} compiti completati · ${nb.txt}</div><div class="progress"><span style="width:${nb.pct * 100}%"></span></div>${dots(BONSAI, g.bonsai)}</div>
     <div class="gtile">${bamboo(g.bambu)}<h4>${BAMBU[g.bambu][1]}</h4><div class="st">${g.streak} giorn${g.streak === 1 ? 'o' : 'i'} di fila · ${nm.txt}</div><div class="progress"><span style="width:${nm.pct * 100}%"></span></div>${dots(BAMBU, g.bambu)}</div>
     <div class="gtile">${lantern(lv)}<h4>${lName}</h4><div class="st">La lanterna di oggi: ${g.dayDone} su ${g.dayTot}</div><div class="progress"><span style="width:${lv * 100}%"></span></div></div>
-    <div class="gtile"><div class="cranes">${shown ? range(0, shown).map(() => icon('gru')).join('') : `<span class="muted small" style="font-style:italic">Ogni 10 compiti completati pieghi una gru di carta.</span>`}${g.cranes > shown ? `<b class="small">+${g.cranes - shown}</b>` : ''}</div><h4>${g.cranes} gru di carta</h4><div class="st">verso le mille gru della leggenda · ${10 - g.total % 10} compiti alla prossima</div><div class="progress"><span style="width:${(g.total % 10) * 10}%"></span></div></div>
+    <div class="gtile"><div class="cranes">${shown ? range(0, shown).map(() => icon('gru')).join('') : `<div class="crane-ghost">${pic('icona-gru')}</div>`}${g.cranes > shown ? `<b class="small">+${g.cranes - shown}</b>` : ''}</div><h4>${g.cranes} gru di carta</h4><div class="st">verso le mille gru della leggenda · ${10 - g.total % 10} compiti alla prossima</div><div class="progress"><span style="width:${(g.total % 10) * 10}%"></span></div></div>
   </div>`;
 }
 /* piantina per la striscia della settimana */

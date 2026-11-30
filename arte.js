@@ -113,14 +113,21 @@ function ensoRing(pct, inner = '') {
     <circle cx="50" cy="50" r="${r}" fill="none" stroke="#5b7f4f" stroke-width="6.5" stroke-linecap="round" filter="url(#f-brush)" stroke-dasharray="${(c * Math.min(1, pct)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-80 50 50)" class="enso-prog"/>`)}<div class="enso-in">${inner}</div></div>`;
 }
 
-/* sostituzione con immagini dell'utente (cartella img/) */
+/* disegni dalle tavole dell'utente (img/*.webp, ritagliati con _tavole/ritaglia.py) */
 const ART_IMG = {};
-const ART_NAMES = ['ko-medita', 'ko-gioia', 'ko-saluta', 'ko-dorme', 'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3', 'lanterna-0', 'lanterna-1', 'lanterna-2', 'lanterna-3', ...Object.keys(ICON_SVG).map(k => 'icona-' + k)];
+const ART_PRONTE = ['ko-medita', 'ko-gioia', 'ko-saluta', 'ko-dorme', 'ko-annaffia', 'ko-origami', 'ko-piega', 'ko-legge', 'ko-germoglio', 'ko-gru',
+  'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3', 'lanterna-0', 'lanterna-1', 'lanterna-2', 'lanterna-3',
+  'icona-foglia', 'icona-sassi', 'icona-gru', 'icona-goccia', 'icona-germoglio', 'icona-enso', 'scena-percorso', 'scena-giardino', 'scena-crescita', 'carta-washi', 'carta-scura'];
+ART_PRONTE.forEach(n => { ART_IMG[n] = `img/${n}.webp`; });
+/* sostituzione facoltativa: un PNG con lo stesso nome in img/ prende il posto del disegno */
+const ART_NAMES = ['ko-medita', 'ko-gioia', 'ko-saluta', 'ko-dorme', 'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3', 'lanterna-0', 'lanterna-1', 'lanterna-2', 'lanterna-3', ...Object.keys(ICON_SVG).map(k => 'icona-' + k)].filter(n => !ART_PRONTE.includes(n));
 function probeArt(done) {
-  let left = ART_NAMES.length;
-  ART_NAMES.forEach(n => { const i = new Image(); i.onload = () => { ART_IMG[n] = i.src; if (!--left) done(); }; i.onerror = () => { if (!--left) done(); }; i.src = `img/${n}.png`; });
+  let left = ART_NAMES.length, found = 0;
+  ART_NAMES.forEach(n => { const i = new Image(); i.onload = () => { ART_IMG[n] = i.src; found++; if (!--left && found) done(); }; i.onerror = () => { if (!--left && found) done(); }; i.src = `img/${n}.png`; });
 }
-const imgOr = (name, fallback, cls = '') => ART_IMG[name] ? `<img src="${ART_IMG[name]}" alt="" class="art-img ${cls}">` : fallback;
+const imgOr = (name, fallback, cls = '') => ART_IMG[name] ? `<img src="${ART_IMG[name]}" alt="" class="art-img ${cls}" draggable="false">` : fallback;
+/* disegno grande per le pagine */
+const pic = (name, cls = '') => imgOr(name, name.startsWith('ko-') ? koSVG(name.slice(3)) : (ICON_SVG[name.replace('icona-', '')] || koSVG('medita')), cls);
 const icon = (name, cls = 'ic') => `<span class="${cls}">${imgOr('icona-' + name, ICON_SVG[name] || ICON_SVG.foglia)}</span>`;
 const ko = (pose = 'medita', cls = 'ko') => `<span class="${cls}">${imgOr('ko-' + pose, koSVG(pose))}</span>`;
 const bonsai = s => imgOr('bonsai-' + s, bonsaiSVG(s));

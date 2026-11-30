@@ -28,5 +28,55 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Annota",
+      "short_name": "Annota",
+      "description": "Scrivi un pensiero o un impegno",
+      "url": "./index.html?azione=annota",
+      "icons": [
+        {
+          "src": "img/sc-annota.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Detta a voce",
+      "short_name": "Detta",
+      "description": "Detta uno o più impegni",
+      "url": "./index.html?azione=detta",
+      "icons": [
+        {
+          "src": "img/sc-detta.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Oggi",
+      "short_name": "Oggi",
+      "url": "./index.html?azione=oggi",
+      "icons": [
+        {
+          "src": "img/sc-oggi.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "id": "./"
 }

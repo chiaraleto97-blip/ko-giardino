@@ -18,18 +18,33 @@ DATI
 - Restano nel browser del dispositivo.
 - Con il ponte attivo vengono salvati anche nel file "Kō - dati.json" sul TUO Google Drive
   e ritrovati su ogni dispositivo (stesso indirizzo del ponte e stessa chiave).
+- Unione sicura: se modifichi cose diverse sul telefono e sul PC, Kō le tiene entrambe
+  (confronta con l'ultima versione salvata insieme); se cambi la stessa cosa, vince la più recente.
+- Quando chiudi l'app o passi a un'altra app, le ultime modifiche vengono salvate subito.
 - In Impostazioni: esporta / importa backup (.json).
 
 GOOGLE CALENDAR
 - Gli eventi arrivano da soli: all'apertura dell'app, ogni 3 minuti mentre è aperta e quando ci torni.
-- Si spostano su Google Calendar; in Kō si spuntano, si cambia tipologia/priorità, si possono nascondere.
+- Il ponte legge solo i calendari spuntati in Impostazioni: meno calendari = più veloce.
+- PROMEMORIA: gli impegni di Kō con orario finiscono nel calendario «Kō» (lo crea il ponte),
+  con la notifica X minuti prima. Sul telefono basta tenere visibile quel calendario in Google Calendar.
 
-LE TUE IMMAGINI (facoltative)
-Metti nella cartella img/ dei PNG con sfondo trasparente e questi nomi: l'app li usa al posto dei disegni.
-  ko-medita.png  ko-gioia.png  ko-saluta.png  ko-dorme.png
-  bonsai-0.png … bonsai-4.png      (semina, germoglio, crescita, giovane, maturo)
-  bambu-0.png … bambu-3.png        (germoglio, crescita rapida, canne e foglie, stabile)
-  lanterna-0.png … lanterna-3.png  (spenta, accensione, splendore, completa)
-  icona-foglia.png icona-sassi.png icona-gru.png icona-goccia.png icona-lanterna.png
-  icona-germoglio.png icona-pennello.png icona-libro.png icona-montagna.png icona-tazza.png
-  icona-casa.png icona-torii.png
+AGGIORNARE IL PONTE (versione 2)
+In Impostazioni compare il riquadro «Aggiorna il ponte»: 📋 copia il codice, su script.google.com
+incollalo al posto del vecchio, Salva, poi Esegui il deployment → Gestisci deployment → ✏ →
+Versione «Nuova versione» → Esegui il deployment. L'indirizzo resta lo stesso, il link del telefono anche.
+Finché non lo aggiorni l'app funziona lo stesso (salvataggio con il metodo vecchio, niente promemoria).
+
+SUL TELEFONO (app installata)
+- Condividi → Kō da qualsiasi app: il testo finisce negli Sparsi, da smistare.
+- Tenendo premuta l'icona: Annota, Detta a voce, Oggi.
+- Tema notte automatico (segue il telefono) o scelto in Impostazioni → Aspetto.
+- Il tasto «indietro» torna alla pagina precedente di Kō.
+
+I DISEGNI
+I disegni in img/*.webp sono ritagliati dalle tavole dell'utente (cartella _tavole, non pubblicata):
+per rifarli o aggiungerne, modificare i riquadri in _tavole/ritaglia.py e lanciare «python ritaglia.py»
+(«python ritaglia.py prova» disegna i riquadri sulle tavole per controllarli).
+Per sostituire un disegno che non viene dalle tavole basta un PNG trasparente in img/ con questi nomi:
+  icona-lanterna.png icona-pennello.png icona-libro.png icona-montagna.png icona-tazza.png
+  icona-casa.png icona-torii.png icona-orologio.png

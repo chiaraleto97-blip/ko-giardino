@@ -53,7 +53,7 @@ const DEF_CATS = [
 function defaults() {
   return {
     v: 1, tasks: [], cats: DEF_CATS.map(c => ({ ...c })), goals: [], habits: [], journal: {}, vision: { word: '', why: '' }, chat: [], gHidden: [], gMap: {}, gCals: [], updatedAt: 0,
-    settings: { dayStart: '07:30', dayEnd: '21:30', sleepStart: '23:00', sleepEnd: '07:00', peak: 'mattina', lunchOn: true, lunchStart: '13:00', lunchEnd: '14:00', buffer: 10, maxHours: 8, apiKey: '', model: 'gemini-flash-latest', sound: true, gDefault: 'altro' }
+    settings: { dayStart: '07:30', dayEnd: '21:30', sleepStart: '23:00', sleepEnd: '07:00', peak: 'mattina', lunchOn: true, lunchStart: '13:00', lunchEnd: '14:00', buffer: 10, maxHours: 8, apiKey: '', model: 'gemini-flash-latest', sound: true, gDefault: 'altro', remindOn: true, remind: 10 }
   };
 }
 function load() {
@@ -428,12 +428,31 @@ Rispondi SOLO con JSON: {"proposte":[{"id":"...","data":"YYYY-MM-DD","ora":"HH:M
 const main = $('#main');
 const NAV = [['oggi', 'foglia', 'Oggi'], ['settimana', 'sassi', 'Settimana'], ['anno', 'montagna', 'Anno'], ['sparsi', 'gru', 'Sparsi'], ['crescita', 'libro', 'Riflessioni'], ['coach', 'goccia', 'Coach']];
 function renderNav() {
-  const n = sparsi().length;
-  $('#nav').innerHTML = NAV.map(([v, i, l]) => `<button data-view="${v}" class="${UI.view === v ? 'on' : ''}">${icon(i)}<span>${l}</span>${v === 'sparsi' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('');
+  const n = sparsi().length, cur = UI.view.split(':')[0];
+  $('#nav').innerHTML = NAV.map(([v, i, l]) => `<button data-view="${v}" class="${cur === v ? 'on' : ''}">${icon(i)}<span>${l}</span>${v === 'sparsi' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('');
 }
 const VIEWS = {};
 function render() { (VIEWS[UI.view] || VIEWS.oggi)(); renderNav(); saveUI(); const b = $('#brandKo'); if (b && !b.innerHTML) b.innerHTML = ko('medita'); if (typeof refreshPonteStatus === 'function') refreshPonteStatus(); }
-function go(view) { UI.view = view; render(); window.scrollTo({ top: 0 }); }
+function go(view, push = true) {
+  if (push && view !== UI.view) history.pushState({ v: view }, '', location.pathname);
+  UI.view = view; render(); window.scrollTo({ top: 0 });
+}
+/* il tasto «indietro» del telefono torna alla pagina precedente dell'app */
+window.addEventListener('popstate', e => {
+  if (!$('#modal').classList.contains('hidden')) closeModal();
+  if (typeof FOCUS !== 'undefined' && FOCUS) closeFocus();
+  UI.view = e.state?.v || 'oggi'; render(); window.scrollTo({ top: 0 });
+});
+/* tema: giorno, notte o automatico (segue il telefono) */
+const THEME_KEY = 'ko-tema';
+const getTheme = () => { try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { return 'auto'; } };
+const DARK_MQ = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = getTheme(), night = t === 'notte' || (t === 'auto' && DARK_MQ.matches);
+  document.documentElement.dataset.theme = night ? 'notte' : 'giorno';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', night ? '#1f1b17' : '#7a5b40');
+}
+DARK_MQ.addEventListener?.('change', applyTheme);
 
 let toastTimer;
 function toast(msg, label, fn, ms = 4500) {
@@ -592,38 +611,57 @@ VIEWS.oggi = function () {
   const focus = S.journal[addDays(ds, -1)]?.domani;
   const sp = sparsi();
   const tip = tipOfDay();
-  const prios = items.filter(o => !o.done).sort((a, b) => a.t.prio - b.t.prio).slice(0, 3).filter(o => o.t.prio <= 2);
+  const nd = items.filter(o => o.done).length, lv = items.length ? nd / items.length : 0;
+  const planned = items.filter(o => o.t.start).reduce((a, o) => a + (o.t.dur || 0), 0);
   main.innerHTML = `
-  <div class="bar">
-    <button class="btn sm" data-act="day-prev" aria-label="Giorno precedente">‹</button>
-    <h2>${ds === t0 ? 'Oggi · ' : ''}<span style="text-transform:capitalize">${fmtLong(ds)}</span></h2>
-    <button class="btn sm" data-act="day-next" aria-label="Giorno successivo">›</button>
-    ${ds !== t0 ? '<button class="btn sm" data-act="day-today">Torna a oggi</button>' : ''}
-    <input type="date" value="${ds}" data-act-change="pick-day" class="btn sm hide-m" aria-label="Scegli il giorno">
-    <button class="chip" id="calChip" data-act="sync" title="Sincronizza con Google Calendar"></button>
-    <button class="btn pri" data-act="organize" data-scope="day">✨ Organizza la giornata</button>
-  </div>
+  ${heroHTML({
+    art: lantern(lv), cls: 'hero-oggi',
+    title: ds === t0 ? 'Oggi' : `<span style="text-transform:capitalize">${GG[parseD(ds).getDay()]}</span>`,
+    sub: `<span style="text-transform:capitalize">${fmtLong(ds)}</span>${items.length ? ` · ${nd} di ${items.length}` : ''}`,
+    acts: `<button class="btn sm" data-act="day-prev" aria-label="Giorno precedente">‹</button>${ds !== t0 ? '<button class="btn sm" data-act="day-today">Oggi</button>' : ''}<button class="btn sm" data-act="day-next" aria-label="Giorno successivo">›</button>
+      <input type="date" value="${ds}" data-act-change="pick-day" class="btn sm hide-m" aria-label="Scegli il giorno">
+      <button class="chip" id="calChip" data-act="sync" title="Sincronizza con Google Calendar"></button>
+      <button class="btn pri" data-act="organize" data-scope="day">✨ Organizza</button>`
+  })}
   ${!S.tasks.length ? onboardHTML() : ''}
   ${typeof ponteOn === 'function' && !ponteOn() && !localStorage.getItem('ko-no-link') ? `<div class="banner">${icon('montagna')}<div style="flex:1">Collega i tuoi calendari Google</div><button class="btn sm moss" data-act="paste-link">Incolla il link</button><button class="btn sm ghost" data-act="no-link" title="Non mostrare più">✕</button></div>` : ''}
   ${daSmistare().length ? `<div class="banner">${icon('gru')}<div style="flex:1">Hai <b>${daSmistare().length}</b> impegn${daSmistare().length > 1 ? 'i' : 'o'} da smistare tra gli sparsi.</div><button class="btn sm moss" data-act="triage">Smista ora</button></div>` : ''}
   ${focus ? `<div class="banner">${ko('saluta')}<div>Il proposito che hai scritto ieri sera: <b>«${esc(focus)}»</b></div></div>` : ''}
-  <div class="grid2">
-    <div class="card pie-card"><h3>${icon('orologio')}La giornata<span class="sp"></span><span class="seg-tog"><button data-act="pie" data-v="orologio" class="${UI.pie === 'orologio' ? 'on' : ''}">24 ore</button><button data-act="pie" data-v="tipologie" class="${UI.pie === 'tipologie' ? 'on' : ''}">Tipologie</button></span></h3>${settogramma(ds)}</div>
-    <div class="card"><h3>${icon('foglia')}Agenda<span class="sp"></span><button class="btn sm" data-act="new" data-ds="${ds}">＋ Nuovo</button></h3>
-      ${items.length ? items.map(o => rowHTML(o)).join('') : '<div class="empty">Giornata libera</div>'}
-      ${over.length ? `<div class="sub">⏪ Rimasti indietro (${over.length})</div>${over.map(t => rowHTML({ t, ds: t.date, done: false }, { tm: fmtShort(t.date), actions: `<button class="btn sm" data-act="set-today" data-id="${t.id}">Oggi</button><button class="btn sm ghost" data-act="to-sparsi" data-id="${t.id}" title="Togli la data">↩ sparsi</button>` })).join('')}` : ''}
-    <div class="tracker">${ensoRing(items.length ? items.filter(o => o.done).length / items.length : 0, `<b>${items.filter(o => o.done).length}/${items.length}</b><span class="small muted">completati</span>`)}${weekStrip()}</div>
-    </div>
+  <div class="card agenda">
+    ${items.length ? items.map(o => rowHTML(o)).join('') : `<div class="empty-art">${pic('ko-dorme')}<div>Giornata libera</div></div>`}
+    ${over.length ? `<div class="sub">⏪ Rimasti indietro (${over.length})</div>${over.map(t => rowHTML({ t, ds: t.date, done: false }, { tm: fmtShort(t.date), actions: `<button class="btn sm" data-act="set-today" data-id="${t.id}">Oggi</button><button class="btn sm ghost" data-act="to-sparsi" data-id="${t.id}" title="Togli la data">↩ sparsi</button>` })).join('')}` : ''}
+    <div class="agenda-f"><button class="btn sm" data-act="new" data-ds="${ds}">＋ Nuovo</button></div>
+    <div class="tracker">${ensoRing(lv, `<b>${nd}/${items.length}</b><span class="small muted">completati</span>`)}${weekStrip()}</div>
   </div>
-  <div class="grid-tl">
-    <div class="card"><h3>${icon('sassi')}Linea del tempo</h3>${gridHTML([ds], 52)}</div>
-    <div class="stack">
-      <div class="card"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span><span class="sp"></span><button class="btn sm" data-act="goto-sparsi">Tutti</button></h3>
-        <div class="dropsp" data-dropsparsi="1">${sp.length ? sp.sort(spSort).slice(0, 8).map(t => spItemHTML(t, true)).join('') + (sp.length > 8 ? `<div class="small muted">…e altri ${sp.length - 8}</div>` : '') : '<div class="empty">Mente libera 🌿</div>'}</div>
-      </div>
-    </div>
+  <div class="tiles">
+    ${tileHTML('oggi:giornata', pic('icona-enso'), 'La giornata', planned ? fmtDur(planned) + ' pianificate' : '24 ore')}
+    ${tileHTML('oggi:linea', pic('icona-sassi'), 'Linea del tempo', 'trascina e sposta')}
+    ${tileHTML('sparsi', pic('ko-gru'), 'Sparsi', sp.length ? `${sp.length} da pianificare` : 'mente libera')}
+    ${tileHTML('', pic('ko-medita'), 'Concentrazione', 'un respiro, poi via', 'focus-free')}
   </div>`;
 };
+VIEWS['oggi:giornata'] = function () {
+  const ds = UI.date;
+  main.innerHTML = `${backHTML('oggi', 'Oggi')}
+  <div class="pagehead"><h2>La giornata <small style="text-transform:capitalize">${fmtShort(ds)}</small></h2><span class="sp"></span><span class="seg-tog"><button data-act="pie" data-v="orologio" class="${UI.pie === 'orologio' ? 'on' : ''}">24 ore</button><button data-act="pie" data-v="tipologie" class="${UI.pie === 'tipologie' ? 'on' : ''}">Tipologie</button></span></div>
+  <div class="card pie-card big-pie">${settogramma(ds)}</div>`;
+};
+VIEWS['oggi:linea'] = function () {
+  const ds = UI.date, sp = sparsi().sort(spSort);
+  main.innerHTML = `${backHTML('oggi', 'Oggi')}
+  <div class="pagehead"><button class="btn sm" data-act="day-prev">‹</button><h2>Linea del tempo <small style="text-transform:capitalize">${fmtShort(ds)}</small></h2><button class="btn sm" data-act="day-next">›</button><span class="sp"></span><button class="btn pri" data-act="organize" data-scope="day">✨ Organizza</button></div>
+  <div class="grid-wk">
+    <div class="card side"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span></h3>
+      <div class="dropsp" data-dropsparsi="1">${sp.length ? sp.map(t => spItemHTML(t, true)).join('') : '<div class="empty">Mente libera 🌿</div>'}</div></div>
+    <div class="card">${gridHTML([ds], 52)}</div>
+  </div>`;
+};
+/* ───────── pezzi della nuova grafica: intestazioni illustrate, tessere, ritorno ───────── */
+function heroHTML({ art, title, sub = '', acts = '', cls = '' }) {
+  return `<section class="hero ${cls}"><div class="art">${art}</div><div class="hx"><h2>${title}</h2>${sub ? `<div class="sub1">${sub}</div>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</div></section>`;
+}
+const tileHTML = (view, art, title, note = '', act = '') => `<button class="tile" ${act ? `data-act="${act}"` : `data-view="${view}"`}><span class="ta">${art}</span><b>${title}</b>${note ? `<small>${note}</small>` : ''}</button>`;
+const backHTML = (view, label) => `<button class="back" data-view="${view}">‹ ${label}</button>`;
 function onboardHTML() {
   return `<div class="card onboard" style="margin-bottom:16px"><div class="ob">${ko('saluta')}<div><h3 style="font-size:22px;margin-bottom:6px;font-weight:500">Ti do il benvenuto nel tuo giardino</h3>
   <div>Scrivi o 🎙 detta ciò che ti viene in mente: finisce negli <b>Sparsi</b>, poi lo smisti con calma.</div>
@@ -639,11 +677,10 @@ VIEWS.settimana = function () {
   const a = parseD(w), b = parseD(end);
   const title = a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MM[b.getMonth()]} ${b.getFullYear()}` : `${a.getDate()} ${MMs[a.getMonth()]} – ${b.getDate()} ${MMs[b.getMonth()]} ${b.getFullYear()}`;
   main.innerHTML = `
-  <div class="bar">
-    <button class="btn sm" data-act="week-prev">‹</button><h2>Settimana <small>${title}</small></h2><button class="btn sm" data-act="week-next">›</button>
-    ${w !== mondayOf(t0) ? '<button class="btn sm" data-act="week-today">Questa settimana</button>' : ''}
-    <button class="btn pri" data-act="organize" data-scope="week">✨ Organizza la settimana</button>
-  </div>
+  ${heroHTML({
+    art: pic('scena-percorso'), cls: 'wide', title: 'Settimana', sub: title,
+    acts: `<button class="btn sm" data-act="week-prev">‹</button>${w !== mondayOf(t0) ? '<button class="btn sm" data-act="week-today">Questa</button>' : ''}<button class="btn sm" data-act="week-next">›</button><button class="btn pri" data-act="organize" data-scope="week">✨ Organizza</button>`
+  })}
   <div class="grid-wk">
     <div class="card side"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span></h3>
       <div class="dropsp" data-dropsparsi="1">${sp.length ? sp.map(t => spItemHTML(t, true)).join('') : '<div class="empty">Nessuno sparso 🎉</div>'}</div>
@@ -679,7 +716,11 @@ VIEWS.anno = function () {
   const goals = S.goals.filter(g => (g.year || y) === y);
   const avg = goals.length ? Math.round(goals.reduce((a, g) => a + (g.progress || 0), 0) / goals.length) : 0;
   main.innerHTML = `
-  <div class="bar"><button class="btn sm" data-act="year-prev">‹</button><h2>Anno ${y}</h2><button class="btn sm" data-act="year-next">›</button></div>
+  ${heroHTML({
+    art: bonsai(Math.min(4, Math.floor(avg / 20))), title: `Anno ${y}`,
+    sub: S.vision.word ? `«${esc(S.vision.word)}»` : 'il bonsai cresce con i tuoi obiettivi',
+    acts: `<button class="btn sm" data-act="year-prev">‹</button><button class="btn sm" data-act="year-next">›</button>`
+  })}
   <div class="grid2">
     <div class="card vision"><div class="small muted">La mia parola dell’anno</div>
       <input class="word" data-vision="word" value="${esc(S.vision.word)}" placeholder="es. EQUILIBRIO" maxlength="30">
@@ -716,13 +757,15 @@ VIEWS.sparsi = function () {
       (rest.length ? `<div class="dropsp" data-dropsparsi="1">${rest.map(t => spItemHTML(t, false)).join('')}</div>` : (inb.length ? '<div class="empty">Ancora niente.</div>' : `<div class="empty">Nessun impegno sparso${UI.spCat || UI.spPrio ? ' con questi filtri' : ''}. Mente libera! 🌿</div>`));
   }
   main.innerHTML = `
-  <div class="bar"><h2>Impegni sparsi <small>${sparsi().length} da pianificare${daSmistare().length ? ` · ${daSmistare().length} da smistare` : ''}</small></h2>
-    <button class="btn" data-act="voice" title="Detta uno o più impegni">🎙 Detta</button>
-    ${daSmistare().length ? `<button class="btn moss" data-act="triage">🧺 Smista (${daSmistare().length})</button>` : ''}
+  ${heroHTML({
+    art: pic('ko-gru'), title: 'Sparsi',
+    sub: `${sparsi().length} da pianificare${daSmistare().length ? ` · ${daSmistare().length} da smistare` : ''}`,
+    acts: `<button class="btn" data-act="voice" title="Detta uno o più impegni">🎙 Detta</button>${daSmistare().length ? `<button class="btn moss" data-act="triage">🧺 Smista (${daSmistare().length})</button>` : ''}<button class="btn pri" data-act="organize" data-scope="all">✨ Organizza</button>`
+  })}
+  <div class="bar">
     <span class="seg-tog"><button data-act="sp-mode" data-v="lista" class="${UI.spMode === 'lista' ? 'on' : ''}">Elenco</button><button data-act="sp-mode" data-v="matrice" class="${UI.spMode === 'matrice' ? 'on' : ''}">Urgente / importante</button></span>
     <select data-act-change="sp-cat" class="btn sm hide-m"><option value="">Tutte le tipologie</option>${S.cats.map(c => `<option value="${c.id}" ${UI.spCat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-    <select data-act-change="sp-prio" class="btn sm hide-m"><option value="">Tutte le priorità</option>${[1, 2, 3].map(p => `<option value="${p}" ${UI.spPrio === String(p) ? 'selected' : ''}>${PRIO[p]}</option>`).join('')}</select>
-    <button class="btn pri" data-act="organize" data-scope="all">✨ Organizza tutto</button></div>
+    <select data-act-change="sp-prio" class="btn sm hide-m"><option value="">Tutte le priorità</option>${[1, 2, 3].map(p => `<option value="${p}" ${UI.spPrio === String(p) ? 'selected' : ''}>${PRIO[p]}</option>`).join('')}</select></div>
   <div class="card">${body}</div>
   ${doneRecent.length ? `<div class="card" style="margin-top:14px"><h3>✓ Fatti di recente</h3>${doneRecent.map(t => rowHTML({ t, ds: '', done: true }, { tm: '✓' })).join('')}</div>` : ''}`;
 };
@@ -734,39 +777,63 @@ function streak(h) {
   return n;
 }
 VIEWS.crescita = function () {
-  const t0 = today(), ins = insights(), tip = tipOfDay();
-  const wk = range(0, 7).map(i => addDays(mondayOf(t0), i)), mins = minutesByCat(wk);
-  const last7 = range(0, 7).map(i => addDays(t0, i - 6));
-  const j = S.journal[UI.jdate || t0] || {};
-  const jd = UI.jdate || t0;
-  const moods = ['😞', '😕', '😐', '🙂', '😄'];
-  const past = Object.keys(S.journal).sort().reverse().filter(d => d !== jd).slice(0, 6);
+  const t0 = today(), ins = insights(), g = gardenStats(), j = S.journal[t0];
+  const hOggi = S.habits.filter(h => h.log?.[t0]).length;
   main.innerHTML = `
-  <div class="bar"><h2>Riflessioni <small>il tuo giardino interiore</small></h2><button class="btn" data-act="goto-coach">✨ Parla con il coach</button></div>
-  <div class="card" style="margin-bottom:16px"><h3>${icon('germoglio')}Il tuo giardino</h3>${gardenHTML()}</div>
-  <div class="grid2">
-    <div class="card"><h3>${icon('lanterna')}Consigli per te</h3>${ins.length ? ins.slice(0, 4).map(i => `<div class="ins">${icon(INS_IC[i.ic] || 'foglia')}<div class="tx">${i.tx}</div>${i.act ? `<button class="btn sm" data-act="${i.act}" data-id="${i.data || ''}" data-ds="${i.data || ''}" data-scope="${i.data || ''}">${i.label}</button>` : ''}</div>`).join('') : '<div class="empty">Tutto in equilibrio. Continua così! 🌿</div>'}</div>
-    <div class="stack">
-      <div class="card tip"><div class="small muted">Pillola di crescita</div><div class="tn">${esc(tip[0])}</div><div class="tb">${esc(tip[1])}</div><div style="margin-top:8px"><button class="btn sm" data-act="tip-next">Un altro consiglio</button></div></div>
-      <div class="card"><h3>${icon('sassi')}Equilibrio della settimana</h3>${S.cats.map(c => balRow(c, mins[c.id] || 0, true)).join('')}</div>
-    </div>
-  </div>
-  <div class="grid2">
-    <div class="card"><h3>${icon('goccia')}Abitudini<span class="sp"></span><span class="small muted">ultimi 7 giorni</span></h3>
-      ${S.habits.map(h => `<div class="habit"><span class="hn">${esc(h.name)}</span>${last7.map(d => `<button class="hd ${h.log?.[d] ? 'on' : ''}" data-act="habit" data-id="${h.id}" data-ds="${d}" title="${fmtLong(d)}">${GGs[parseD(d).getDay()].slice(0, 2)}</button>`).join('')}<span class="streak">${streak(h) ? '🔥' + streak(h) : ''}</span><button class="btn sm ghost danger" data-act="habit-del" data-id="${h.id}" title="Elimina">✕</button></div>`).join('') || '<div class="empty">Aggiungi una piccola abitudine: bere acqua, 10 minuti di lettura, una camminata…</div>'}
-      <form data-form="habit-add" style="display:flex;gap:6px;margin-top:10px"><input type="text" name="name" placeholder="Nuova abitudine (piccola e concreta)" style="flex:1" required><button class="btn pri">Aggiungi</button></form></div>
-    <div class="card" id="journal"><h3>${icon('libro')}Diario della sera<span class="sp"></span><input type="date" value="${jd}" data-act-change="jdate" class="btn sm"></h3>
-      <form data-form="journal">
-        <div class="small muted">Come è andata ${jd === t0 ? 'oggi' : fmtShort(jd)}?</div>
-        <div class="moods">${moods.map((m, i) => `<button type="button" data-mood="${i + 1}" class="${j.mood === i + 1 ? 'on' : ''}">${m}</button>`).join('')}</div>
-        <label class="f">Una cosa andata bene (o per cui sono grata/o)<textarea name="bene" rows="2">${esc(j.bene || '')}</textarea></label>
-        <label class="f">Cosa ho imparato<textarea name="imparato" rows="2">${esc(j.imparato || '')}</textarea></label>
-        <label class="f">Domani mi concentro su…<input type="text" name="domani" value="${esc(j.domani || '')}"></label>
-        <div class="mf"><span class="sp"></span><button class="btn pri">Salva il diario</button></div>
-      </form>
-      ${past.length ? `<div class="sub">Pagine precedenti</div>${past.map(d => { const e = S.journal[d]; return `<div class="small" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer" data-act="jopen" data-ds="${d}">${moods[(e.mood || 3) - 1]} <b>${fmtShort(d)}</b> ${esc((e.bene || e.imparato || '').slice(0, 80))}</div>`; }).join('')}` : ''}
-    </div>
+  ${heroHTML({ art: pic('ko-annaffia'), title: 'Riflessioni', sub: 'il tuo giardino interiore' })}
+  <div class="tiles big">
+    ${tileHTML('crescita:giardino', bonsai(g.bonsai), 'Il giardino', `${g.total} compiti fatti`)}
+    ${tileHTML('crescita:diario', pic('ko-legge'), 'Diario', j ? 'scritto oggi ✓' : 'due minuti, stasera')}
+    ${tileHTML('crescita:abitudini', pic('icona-goccia'), 'Abitudini', S.habits.length ? `${hOggi} di ${S.habits.length} oggi` : 'piccole e costanti')}
+    ${tileHTML('crescita:consigli', pic('lanterna-2'), 'Consigli', ins.length ? `${Math.min(ins.length, 4)} per te` : 'tutto in equilibrio')}
+    ${tileHTML('crescita:equilibrio', pic('icona-sassi'), 'Equilibrio', 'la tua settimana')}
+    ${tileHTML('coach', pic('ko-origami'), 'Coach', 'parla con Kō')}
   </div>`;
+};
+VIEWS['crescita:giardino'] = function () {
+  const g = gardenStats();
+  main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
+  ${heroHTML({ art: bonsai(g.bonsai), title: 'Il tuo giardino', sub: BONSAI[g.bonsai][2] })}
+  <div class="card">${gardenHTML()}</div>`;
+};
+VIEWS['crescita:diario'] = function () {
+  const t0 = today(), jd = UI.jdate || t0, j = S.journal[jd] || {};
+  const moods = ['😞', '😕', '😐', '🙂', '😄'];
+  const past = Object.keys(S.journal).sort().reverse().filter(d => d !== jd).slice(0, 8);
+  main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
+  ${heroHTML({ art: pic('ko-legge'), title: 'Diario della sera', sub: jd === t0 ? 'come è andata oggi?' : `<span style="text-transform:capitalize">${fmtLong(jd)}</span>`, acts: `<input type="date" value="${jd}" data-act-change="jdate" class="btn sm">` })}
+  <div class="card" id="journal">
+    <form data-form="journal">
+      <div class="moods big">${moods.map((m, i) => `<button type="button" data-mood="${i + 1}" class="${j.mood === i + 1 ? 'on' : ''}">${m}</button>`).join('')}</div>
+      <label class="f">Una cosa andata bene<textarea name="bene" rows="2">${esc(j.bene || '')}</textarea></label>
+      <label class="f">Cosa ho imparato<textarea name="imparato" rows="2">${esc(j.imparato || '')}</textarea></label>
+      <label class="f">Domani mi concentro su…<input type="text" name="domani" value="${esc(j.domani || '')}"></label>
+      <div class="mf"><span class="sp"></span><button class="btn pri">Salva la pagina</button></div>
+    </form>
+    ${past.length ? `<div class="sub">Pagine precedenti</div>${past.map(d => { const e = S.journal[d]; return `<div class="jpast" data-act="jopen" data-ds="${d}">${moods[(e.mood || 3) - 1]} <b>${fmtShort(d)}</b> ${esc((e.bene || e.imparato || '').slice(0, 80))}</div>`; }).join('')}` : ''}
+  </div>`;
+};
+VIEWS['crescita:abitudini'] = function () {
+  const t0 = today(), last7 = range(0, 7).map(i => addDays(t0, i - 6));
+  main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
+  ${heroHTML({ art: pic('icona-goccia'), title: 'Abitudini', sub: 'goccia dopo goccia' })}
+  <div class="card">
+    ${S.habits.map(h => `<div class="habit"><span class="hn">${esc(h.name)}</span>${last7.map(d => `<button class="hd ${h.log?.[d] ? 'on' : ''}" data-act="habit" data-id="${h.id}" data-ds="${d}" title="${fmtLong(d)}">${GGs[parseD(d).getDay()].slice(0, 2)}</button>`).join('')}<span class="streak">${streak(h) ? '🔥' + streak(h) : ''}</span><button class="btn sm ghost danger" data-act="habit-del" data-id="${h.id}" title="Elimina">✕</button></div>`).join('') || '<div class="empty">Bere acqua, 10 minuti di lettura, una camminata…</div>'}
+    <form data-form="habit-add" style="display:flex;gap:6px;margin-top:12px"><input type="text" name="name" placeholder="Nuova abitudine" style="flex:1" required><button class="btn pri">Aggiungi</button></form>
+  </div>`;
+};
+VIEWS['crescita:consigli'] = function () {
+  const ins = insights(), tip = tipOfDay();
+  main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
+  ${heroHTML({ art: pic('lanterna-2'), title: 'Consigli', sub: 'una luce sul cammino' })}
+  <div class="card tip" style="margin-bottom:16px"><div class="tn">${esc(tip[0])}</div><div class="tb">${esc(tip[1])}</div><div style="margin-top:10px"><button class="btn sm" data-act="tip-next">Un altro</button></div></div>
+  <div class="card">${ins.length ? ins.slice(0, 5).map(i => `<div class="ins">${icon(INS_IC[i.ic] || 'foglia')}<div class="tx">${i.tx}</div>${i.act ? `<button class="btn sm" data-act="${i.act}" data-id="${i.data || ''}" data-ds="${i.data || ''}" data-scope="${i.data || ''}">${i.label}</button>` : ''}</div>`).join('') : '<div class="empty">Tutto in equilibrio. Continua così! 🌿</div>'}</div>`;
+};
+VIEWS['crescita:equilibrio'] = function () {
+  const wk = range(0, 7).map(i => addDays(mondayOf(today()), i)), mins = minutesByCat(wk);
+  main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
+  ${heroHTML({ art: pic('icona-sassi'), title: 'Equilibrio', sub: 'ore della settimana e ore che vorresti' })}
+  <div class="card">${S.cats.map(c => balRow(c, mins[c.id] || 0, true)).join('')}</div>`;
 };
 
 /* ───────── vista COACH (Gemini) ───────── */
@@ -785,7 +852,7 @@ function listItems(text) {
 VIEWS.coach = function () {
   const has = !!S.settings.apiKey;
   main.innerHTML = `
-  <div class="bar"><h2>✨ Coach <small>con Gemini</small></h2>${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings">Impostazioni IA</button></div>
+  ${heroHTML({ art: pic('ko-origami'), title: 'Coach', sub: 'Kō ti ascolta · con Gemini', acts: `${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings">Impostazioni IA</button>` })}
   ${has ? '' : `<div class="card onboard" style="margin-bottom:14px"><h3>Collega Gemini (gratis)</h3>
     <ol style="margin:4px 0 10px;padding-left:20px"><li>Vai su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con il tuo account Google.</li><li>Premi <b>Create API key</b> (il livello gratuito basta).</li><li>Incolla la chiave in <b>Impostazioni ⚙️ → Gemini</b>.</li></ol>
     <div class="small muted">La chiave resta sul tuo dispositivo (e nel tuo Drive, se hai collegato il ponte). Quando usi il coach, il riepilogo dei tuoi impegni viene inviato a Google per generare la risposta. Senza chiave, Kō funziona lo stesso con i suggerimenti interni.</div>
@@ -825,7 +892,7 @@ function openEditor(id, ds, preset) {
   const occ = ex && isRec(ex) && ds;
   const t0 = today();
   const sh = openModal(`<form class="ed" id="ed">
-    <div class="mh"><h3>${ex ? 'Modifica impegno' : 'Nuovo impegno'}</h3><button type="button" class="btn ghost" data-act="close" aria-label="Chiudi">✕</button></div>
+    <div class="mh">${icon(catIcon(t.type), 'ic ed-art')}<h3>${ex ? 'Modifica impegno' : 'Nuovo impegno'}</h3><button type="button" class="btn ghost" data-act="close" aria-label="Chiudi">✕</button></div>
     <input name="title" class="big" placeholder="Cosa devi fare?" value="${esc(t.title)}" required autofocus>
     <div class="f2">
       <label>Tipologia<select name="type">${S.cats.map(c => `<option value="${c.id}" ${c.id === t.type ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
@@ -975,7 +1042,8 @@ function openSettings() {
       <label><span><input type="checkbox" name="lunchOn" ${s.lunchOn ? 'checked' : ''}> Pausa pranzo</span><span style="display:flex;gap:4px"><input type="time" name="lunchStart" value="${s.lunchStart}" style="flex:1"><input type="time" name="lunchEnd" value="${s.lunchEnd}" style="flex:1"></span></label>
       <label><span><input type="checkbox" name="sound" ${s.sound !== false ? 'checked' : ''}> Suoni gentili</span><span class="small">campana al completamento</span></label>
     </div>
-    <div class="set-sec"><h4>Sul telefono</h4><div class="small muted">Android (Chrome): menu ⋮ → <b>Installa app</b>. iPhone (Safari): <b>Condividi</b> → <b>Aggiungi alla schermata Home</b>.</div>${INSTALL.ev ? '<button type="button" class="btn sm" data-act="install" style="margin-top:6px">📲 Installa ora</button>' : ''}</div>
+    <div class="set-sec"><h4>Aspetto</h4><span class="seg-tog">${[['auto', '◐ Automatico'], ['giorno', '☀ Giorno'], ['notte', '☾ Notte']].map(([v, l]) => `<button type="button" data-act="theme" data-v="${v}" class="${getTheme() === v ? 'on' : ''}">${l}</button>`).join('')}</span><div class="small muted" style="margin-top:4px">Automatico segue il tema del telefono o del computer.</div></div>
+    <div class="set-sec"><h4>Sul telefono</h4><div class="small muted" style="margin-bottom:4px">Dopo l’installazione: dal tasto <b>Condividi</b> di qualsiasi app scegli <b>Kō</b> e il testo finisce negli sparsi. Tenendo premuta l’icona trovi <b>Annota</b> e <b>Detta a voce</b>.</div><div class="small muted">Android (Chrome): menu ⋮ → <b>Installa app</b>. iPhone (Safari): <b>Condividi</b> → <b>Aggiungi alla schermata Home</b>.</div>${INSTALL.ev ? '<button type="button" class="btn sm" data-act="install" style="margin-top:6px">📲 Installa ora</button>' : ''}</div>
     ${ponteSettingsHTML()}
     <div class="set-sec"><h4>Tipologie</h4><div class="small muted" style="margin-bottom:6px">Colore · nome · icona · ore a settimana che vorresti dedicarci</div>
       <div id="cats">${S.cats.map(catEdHTML).join('')}</div>
@@ -1133,7 +1201,9 @@ function act(name, el, e) {
     case 'goto-sparsi': go('sparsi'); break;
     case 'goto-anno': go('anno'); break;
     case 'goto-coach': go('coach'); break;
-    case 'goto-journal': UI.jdate = t0; go('crescita'); setTimeout(() => $('#journal')?.scrollIntoView({ behavior: 'smooth' }), 50); break;
+    case 'goto-journal': UI.jdate = t0; go('crescita:diario'); break;
+    case 'focus-free': openFocus(null); break;
+    case 'theme': try { localStorage.setItem(THEME_KEY, el.dataset.v); } catch (er) { } applyTheme(); $$('[data-act=theme]').forEach(b => b.classList.toggle('on', b === el)); break;
     case 'sp-matrix': UI.spMode = 'matrice'; go('sparsi'); break;
     case 'pie': UI.pie = el.dataset.v; render(); break;
     case 'sp-mode': UI.spMode = el.dataset.v; render(); break;
