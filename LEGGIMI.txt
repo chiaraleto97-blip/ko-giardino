@@ -45,6 +45,10 @@ I DISEGNI
 I disegni in img/*.webp sono ritagliati dalle tavole dell'utente (cartella _tavole, non pubblicata):
 per rifarli o aggiungerne, modificare i riquadri in _tavole/ritaglia.py e lanciare «python ritaglia.py»
 («python ritaglia.py prova» disegna i riquadri sulle tavole per controllarli).
+Prima le tavole vengono ingrandite ×4 con Real-ESRGAN (modello realesrgan-x4plus-anime, il programma è in
+Desktop\LUPUS IN CODICE\_sorgenti-grafica\strumenti-esterniealesrgan) e salvate in _tavole/x4/:
+  realesrgan-ncnn-vulkan.exe -i tavola.jpg -o x4	avola.png -n realesrgan-x4plus-anime -s 4
+Le 5 fasi del bonsai vengono invece dalle illustrazioni grandi _tavole/bonsai-nuovo-0…4.jpg (la 4 è la scena intera).
 Per sostituire un disegno che non viene dalle tavole basta un PNG trasparente in img/ con questi nomi:
   icona-lanterna.png icona-pennello.png icona-libro.png icona-montagna.png icona-tazza.png
   icona-casa.png icona-torii.png icona-orologio.png
