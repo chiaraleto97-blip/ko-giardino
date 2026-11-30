@@ -604,6 +604,7 @@ VIEWS.oggi = function () {
     <button class="btn pri" data-act="organize" data-scope="day">✨ Organizza la giornata</button>
   </div>
   ${!S.tasks.length ? onboardHTML() : ''}
+  ${typeof ponteOn === 'function' && !ponteOn() && !localStorage.getItem('ko-no-link') ? `<div class="banner">${icon('montagna')}<div style="flex:1">Collega i tuoi calendari Google</div><button class="btn sm moss" data-act="paste-link">Incolla il link</button><button class="btn sm ghost" data-act="no-link" title="Non mostrare più">✕</button></div>` : ''}
   ${daSmistare().length ? `<div class="banner">${icon('gru')}<div style="flex:1">Hai <b>${daSmistare().length}</b> impegn${daSmistare().length > 1 ? 'i' : 'o'} da smistare tra gli sparsi.</div><button class="btn sm moss" data-act="triage">Smista ora</button></div>` : ''}
   ${focus ? `<div class="banner">${ko('saluta')}<div>Il proposito che hai scritto ieri sera: <b>«${esc(focus)}»</b></div></div>` : ''}
   <div class="grid2">
@@ -1147,6 +1148,8 @@ function act(name, el, e) {
     case 'voice': startVoice(); break;
     case 'help': openModal(`<div class="mh"><h3>Come si scrive</h3><button class="btn ghost" data-act="close">✕</button></div><div class="quick" style="font-size:14px;line-height:2"><span class="chip">domani</span><span class="chip">venerdì</span><span class="chip">12/12</span><span class="chip">15:30</span><span class="chip">dalle 15 alle 17</span><span class="chip">45m</span><span class="chip">1h30</span><span class="chip">#salute</span><span class="chip">!alta</span><span class="chip">entro venerdì</span><span class="chip">ogni lunedì</span></div><p class="hint">A voce: separa più impegni con «e poi».</p>`); break;
     case 'install': installApp(); break;
+    case 'paste-link': incollaLink(); break;
+    case 'no-link': localStorage.setItem('ko-no-link', '1'); render(); break;
     case 'triage': openTriage(id || null); break;
     case 'use-hint': { const t = taskById(id); if (!t) break; snapshotUndo(); applyHint(t); save(); render(); toast(`«${esc(t.title)}» smistato${t.date ? ' → ' + fmtShort(t.date) + (t.start ? ' ' + t.start : '') : ''}`, 'Annulla', undo); break; }
     case 'sync': if (ponteOn()) syncAll(true); else openSettings(); break;

@@ -182,11 +182,30 @@ async function syncAll(manual) { await pullRemote(); await syncCalendar(manual);
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); };
 const linkCollega = () => location.origin + location.pathname + '#collega=' + b64u(JSON.stringify({ ponti: pontiOk().map(({ id, nome, url, key, cal, drive }) => ({ id, nome, url, key, cal, drive })) }));
+function collegaDaTesto(txt) {
+  txt = (txt || '').trim(); if (!txt) return false;
+  const code = txt.includes('#collega=') ? txt.split('#collega=')[1] : txt;
+  try {
+    const d = JSON.parse(unb64u(code.replace(/\s/g, '')));
+    if (!Array.isArray(d.ponti) || !d.ponti.length) throw new Error();
+    PONTE.ponti = d.ponti; PONTE.fresh = true; savePonte();
+    STATO.cal = ''; STATO.drive = ''; render();
+    koSay('Collegamento attivo! Leggo i calendari: ci vuole circa mezzo minuto…', 'saluta');
+    syncAll(true);
+    return true;
+  } catch (e) { toast('⚠ Questo non sembra il link di collegamento di Kō'); return false; }
+}
+async function incollaLink() {
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch (e) { }
+  if (!t || !t.includes('collega=')) t = prompt('Incolla qui il link di collegamento di Kō:') || '';
+  if (t) collegaDaTesto(t);
+}
 (function importaLink() {
   const m = location.hash.match(/^#collega=(.+)$/); if (!m) return;
   try {
     const d = JSON.parse(unb64u(m[1]));
-    if (Array.isArray(d.ponti) && d.ponti.length) { PONTE.ponti = d.ponti; PONTE.fresh = true; savePonte(); setTimeout(() => koSay('Collegamento a Google attivo: sincronizzo i calendari.', 'saluta'), 600); }
+    if (Array.isArray(d.ponti) && d.ponti.length) { PONTE.ponti = d.ponti; PONTE.fresh = true; savePonte(); setTimeout(() => koSay('Collegamento attivo! Leggo i calendari: ci vuole circa mezzo minuto…', 'saluta'), 600); }
   } catch (e) { setTimeout(() => toast('⚠ Link di collegamento non valido'), 600); }
   history.replaceState(null, '', location.pathname + location.search);
 })();
@@ -209,6 +228,7 @@ function ponteSettingsHTML() {
   if (!PONTE.ponti.length) { PONTE.ponti.push({ id: 'p' + uid(), nome: '', url: '', key: newKey(), cal: true, drive: true }); savePonte(); }
   const cals = S.gCals || [], off = S.gOff || {};
   return `<div class="set-sec"><h4>Google Calendar e Drive</h4>
+    <div class="quick" style="margin-bottom:8px"><input type="text" id="pPaste" placeholder="Incolla qui il link di collegamento…" style="flex:1;min-width:200px"><button type="button" class="btn sm moss" id="pPasteGo">Collega</button></div>
     <div class="small muted" style="margin-bottom:8px">Un ponte per ogni account Google. 📅 = importa i calendari · 💾 = salva qui i dati di Kō.</div>
     <div id="pList">${PONTE.ponti.map(ponteRowHTML).join('')}</div>
     <div class="quick"><button type="button" class="btn sm" id="pAdd">＋ Account</button><button type="button" class="btn sm" id="pSync">↻ Sincronizza</button>${ponteOn() ? '<button type="button" class="btn sm" id="pLink">🔗 Link per il telefono</button>' : ''}</div>
@@ -237,6 +257,7 @@ function wirePonteSettings(sh) {
     }
   });
   sh.querySelector('#pSync').onclick = () => { readPonti(sh); syncAll(true); };
+  sh.querySelector('#pPasteGo').onclick = () => { if (collegaDaTesto(sh.querySelector('#pPaste').value)) closeModal(); };
   sh.querySelector('#pLink')?.addEventListener('click', async () => {
     readPonti(sh); const l = linkCollega();
     try { await navigator.clipboard.writeText(l); toast('Link copiato: aprilo sul telefono (è personale, non condividerlo)', null, null, 7000); } catch (er) { prompt('Apri questo link sul telefono:', l); }
@@ -262,7 +283,7 @@ function openModalCode(code) {
 document.body.insertAdjacentHTML('afterbegin', ART_DEFS);
 render(); showInstallBtn();
 probeArt(() => { if (Object.keys(ART_IMG).length) render(); });
-if (ponteOn()) syncAll(false);
+if (ponteOn()) syncAll(!!PONTE.fresh);
 setInterval(() => { if (ponteOn() && document.visibilityState === 'visible') syncAll(false); }, 3 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ponteOn()) syncAll(false); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
