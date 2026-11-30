@@ -1,13 +1,32 @@
 {
-  "name": "Bussola – organizzazione e crescita personale",
-  "short_name": "Bussola",
+  "name": "Kō · il giardino della mente",
+  "short_name": "Kō",
   "lang": "it",
+  "description": "Organizzazione giornaliera, settimanale e annuale in stile zen",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f2ec",
-  "theme_color": "#2f6f6a",
+  "orientation": "portrait",
+  "background_color": "#f3ede2",
+  "theme_color": "#7a5b40",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

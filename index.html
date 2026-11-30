@@ -7,7 +7,12 @@
 <meta name="theme-color" content="#7a5b40">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="favicon-64.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kō">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -28,6 +33,7 @@ input,select,textarea{font:inherit;color:var(--ink)}
 a{color:var(--moss);cursor:pointer}
 h2,h3,h4{margin:0;font-family:var(--serif);font-weight:600;letter-spacing:-.005em}
 .hidden{display:none!important}
+.t-mob{display:none}
 svg{display:block}
 .ic{display:inline-flex;width:34px;height:34px;flex:none}
 .ic svg,.ic img{width:100%;height:100%;object-fit:contain}
@@ -314,6 +320,15 @@ textarea{resize:vertical;width:100%}
 .set-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
 
 #calChip:empty{display:none}
+.btn.mic{font-size:17px;padding:6px 12px}
+.btn.mic.on{background:#b8553e;color:#fff;border-color:#9a3f2b;animation:mic 1.2s ease-in-out infinite}
+@keyframes mic{50%{box-shadow:0 0 0 8px rgba(184,85,62,.18)}}
+body.listening #capIn{border-color:#d49a88;box-shadow:0 0 0 4px rgba(184,85,62,.12)}
+.inbox-chip{background:#e8eef0;color:#3e6070;font-weight:700}
+.quick .chip.on{background:var(--moss);color:#fbf8f1}
+.quick .chip.on .dot{background:#fbf8f1}
+.ic.ic-xs{width:18px;height:18px}
+#tri .sub{margin:14px 0 6px}
 #toast{position:fixed;left:50%;bottom:26px;translate:-50% 0;background:var(--grain),linear-gradient(180deg,#6f5139,#55402c);color:#f6ecd8;padding:11px 18px;border-radius:14px;z-index:300;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(60,40,20,.3);max-width:92vw;font-size:14px;animation:rise .3s}
 #toast button{background:transparent;border:0;color:#cfe6b8;font-weight:800}
 .onboard{background:var(--washi),linear-gradient(135deg,#eef2e6,#fbf8f1)}
@@ -364,6 +379,17 @@ textarea{resize:vertical;width:100%}
 @media(max-width:980px){.grid-wk{grid-template-columns:1fr}.grid-wk .side{order:2}}
 @media(max-width:860px){
   .grid2,.grid-tl{grid-template-columns:1fr}
+  .t-desk,.hide-m,#capture [data-act=cap-full]{display:none!important}
+  .t-mob{display:inline!important}
+  .pie-card{order:2}
+  .row{gap:8px;padding:9px 10px}
+  .row .tm{width:46px;font-size:11.5px;line-height:1.25}
+  .row .focus-b{display:none}
+  .row .ic{width:28px;height:28px}
+  .card{padding:14px}
+  #capture{gap:6px;min-width:0}
+  .top-in{flex-wrap:nowrap;gap:8px}
+  .brand .ko{display:none}
   .top{backdrop-filter:none;background:var(--bg);padding:8px 12px 6px}
   #capIn{padding:10px 12px}
   main{padding:12px 12px 110px}
@@ -393,8 +419,10 @@ textarea{resize:vertical;width:100%}
     <a class="brand" data-view="oggi" title="Kō · il giardino della mente"><span class="name">Kō</span><span id="brandKo"></span></a>
     <form id="capture" autocomplete="off">
       <input id="capIn" placeholder="Annota un pensiero, un impegno… es. «dentista venerdì 15:30 45m #salute !alta»" aria-label="Nuovo impegno rapido">
-      <button class="btn pri" type="submit" title="Aggiungi (Invio)">Pianta</button>
+      <button class="btn mic" type="button" id="micBtn" data-act="voice" title="Detta a voce (anche più impegni: separali con «e poi»)">🎙</button>
+      <button class="btn pri" type="submit" title="Aggiungi (Invio)"><span class="t-desk">Pianta</span><span class="t-mob">＋</span></button>
       <button class="btn" type="button" data-act="cap-full" title="Apri la scheda completa">⋯</button>
+      <button class="btn moss hidden" type="button" id="installBtn" data-act="install" title="Installa sul telefono">📲</button>
       <button class="btn ghost" type="button" data-act="settings" title="Impostazioni">⚙</button>
     </form>
   </div>

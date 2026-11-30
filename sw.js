@@ -1,6 +1,6 @@
 // Bussola – service worker (funziona anche offline). Aggiornando l'app, alzare VERSIONE.
-const VERSIONE = 'ko-v1';
-const FILE = ['./', './index.html', './arte.js', './app.js', './ricompense.js', './ponte.js', './manifest.webmanifest', './icon.svg'];
+const VERSIONE = 'ko-v2';
+const FILE = ['./', './index.html', './arte.js', './app.js', './ricompense.js', './ponte.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSIONE).then(c => c.addAll(FILE)).then(() => self.skipWaiting()));

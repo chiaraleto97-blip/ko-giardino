@@ -101,6 +101,8 @@ function itemsOn(ds) {
     .sort((a, b) => (a.t.start ? toMin(a.t.start) : 9999) - (b.t.start ? toMin(b.t.start) : 9999) || a.t.prio - b.t.prio);
 }
 const sparsi = () => S.tasks.filter(t => !t.date && !t.done);
+const daSmistare = () => S.tasks.filter(t => t.inbox && !t.done);
+const smistato = t => { if (t) { delete t.inbox; delete t.hint; } };
 const arretrati = () => { const t0 = today(); return S.tasks.filter(t => !isRec(t) && !t.ext && !t.done && t.date && t.date < t0); };
 function minutesByCat(dates) {
   const m = {};
@@ -455,9 +457,22 @@ function closeModal() { $('#modal').classList.add('hidden'); $('#sheet').innerHT
 $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
 
 /* elementi riutilizzabili */
+function hintText(h) {
+  if (!h) return '';
+  const p = [];
+  if (h.date) p.push(fmtShort(h.date) + (h.start ? ' ' + h.start : ''));
+  else if (h.start) p.push(h.start);
+  if (h.type) p.push(catOf(h.type).name);
+  if (h.prio) p.push('priorità ' + PRIO[h.prio].toLowerCase());
+  if (h.dur) p.push(fmtDur(h.dur));
+  if (h.deadline) p.push('entro ' + fmtShort(h.deadline));
+  if (h.rep) p.push(REP[h.rep].toLowerCase());
+  return p.join(' · ');
+}
 function metaHTML(t, o = {}) {
   const c = catOf(t.type);
-  return `<div class="meta"><span class="chip" style="--c:${c.color}"><span class="dot"></span>${esc(c.name)}</span><span class="prio p${t.prio}">${PRIO[t.prio]}</span>${t.dur ? `<span class="chip">⏱ ${fmtDur(t.dur)}</span>` : ''}${t.deadline ? `<span class="chip ${!t.done && t.deadline <= addDays(today(), 1) ? 'warn' : ''}">⚑ entro ${fmtShort(t.deadline)}</span>` : ''}${isRec(t) ? '<span class="chip">↻ ' + REP[t.rep].toLowerCase() + '</span>' : ''}${o.date && t.date ? `<span class="chip">📅 ${fmtShort(t.date)}${t.start ? ' ' + t.start : ''}</span>` : ''}${t.energy === 'alto' ? '<span class="chip">concentrazione</span>' : ''}${t.ext ? '<span class="chip">📅 Google Calendar</span>' : ''}${t.place ? `<span class="chip">📍 ${esc(t.place)}</span>` : ''}</div>`;
+  if (t.inbox) { const ht = hintText(t.hint); return `<div class="meta"><span class="chip inbox-chip">🧺 da smistare</span>${ht ? `<span class="chip">💡 ${esc(ht)}</span>` : ''}${t.voice ? '<span class="chip">🎙 dettato</span>' : ''}</div>`; }
+  return `<div class="meta">${t.prio === 1 ? '<span class="prio p1">Alta</span>' : ''}${t.dur ? `<span class="chip">⏱ ${fmtDur(t.dur)}</span>` : ''}${t.deadline ? `<span class="chip ${!t.done && t.deadline <= addDays(today(), 1) ? 'warn' : ''}">⚑ entro ${fmtShort(t.deadline)}</span>` : ''}${isRec(t) ? '<span class="chip" title="' + REP[t.rep] + '">↻</span>' : ''}${o.date && t.date ? `<span class="chip">📅 ${fmtShort(t.date)}${t.start ? ' ' + t.start : ''}</span>` : ''}${t.ext ? '<span class="chip" title="Da Google Calendar">📅</span>' : ''}${t.place ? `<span class="chip">📍 ${esc(t.place)}</span>` : ''}</div>`;
 }
 function rowHTML(o, opts = {}) {
   const t = o.t, c = catOf(t.type);
@@ -472,7 +487,7 @@ function spItemHTML(t, compact) {
   return `<div class="sp-item" style="--c:${c.color}" data-drag="${t.id}" data-open="${t.id}" title="Trascina nel calendario oppure clicca per modificare">
     <span class="handle" aria-hidden="true">⠿</span>
     <div class="tt"><b>${esc(t.title)}</b>${metaHTML(t, { date: true })}
-    ${compact ? '' : `<div class="acts" style="margin-top:6px"><button class="btn sm" data-act="plan-one" data-id="${t.id}">📅 Trova un orario</button><button class="btn sm" data-act="set-today" data-id="${t.id}">Oggi</button><button class="btn sm" data-act="set-tomorrow" data-id="${t.id}">Domani</button><button class="btn sm ghost" data-act="done-one" data-id="${t.id}" title="Fatto">✓</button><button class="btn sm ghost danger" data-act="del" data-id="${t.id}" title="Elimina">🗑</button></div>`}</div>${icon(catIcon(t.type))}</div>`;
+    ${compact ? '' : t.inbox ? `<div class="acts" style="margin-top:6px">${hintText(t.hint) ? `<button class="btn sm moss" data-act="use-hint" data-id="${t.id}">✓ Usa il suggerimento</button>` : ''}<button class="btn sm" data-act="triage" data-id="${t.id}">Smista</button><button class="btn sm ghost" data-act="done-one" data-id="${t.id}" title="Fatto">✓</button><button class="btn sm ghost danger" data-act="del" data-id="${t.id}" title="Elimina">🗑</button></div>` : `<div class="acts" style="margin-top:6px"><button class="btn sm" data-act="plan-one" data-id="${t.id}">📅 Trova un orario</button><button class="btn sm" data-act="set-today" data-id="${t.id}">Oggi</button><button class="btn sm" data-act="set-tomorrow" data-id="${t.id}">Domani</button><button class="btn sm ghost" data-act="done-one" data-id="${t.id}" title="Fatto">✓</button><button class="btn sm ghost danger" data-act="del" data-id="${t.id}" title="Elimina">🗑</button></div>`}</div>${t.inbox ? icon('gru') : icon(catIcon(t.type))}</div>`;
 }
 function loadBar(mins) {
   const max = S.settings.maxHours * 60, p = Math.min(100, mins / max * 100);
@@ -584,40 +599,34 @@ VIEWS.oggi = function () {
     <h2>${ds === t0 ? 'Oggi · ' : ''}<span style="text-transform:capitalize">${fmtLong(ds)}</span></h2>
     <button class="btn sm" data-act="day-next" aria-label="Giorno successivo">›</button>
     ${ds !== t0 ? '<button class="btn sm" data-act="day-today">Torna a oggi</button>' : ''}
-    <input type="date" value="${ds}" data-act-change="pick-day" class="btn sm" aria-label="Scegli il giorno">
+    <input type="date" value="${ds}" data-act-change="pick-day" class="btn sm hide-m" aria-label="Scegli il giorno">
     <button class="chip" id="calChip" data-act="sync" title="Sincronizza con Google Calendar"></button>
     <button class="btn pri" data-act="organize" data-scope="day">✨ Organizza la giornata</button>
   </div>
   ${!S.tasks.length ? onboardHTML() : ''}
+  ${daSmistare().length ? `<div class="banner">${icon('gru')}<div style="flex:1">Hai <b>${daSmistare().length}</b> impegn${daSmistare().length > 1 ? 'i' : 'o'} da smistare tra gli sparsi.</div><button class="btn sm moss" data-act="triage">Smista ora</button></div>` : ''}
   ${focus ? `<div class="banner">${ko('saluta')}<div>Il proposito che hai scritto ieri sera: <b>«${esc(focus)}»</b></div></div>` : ''}
   <div class="grid2">
-    <div class="card"><h3>${icon('orologio')}Settogramma della giornata<span class="sp"></span><span class="seg-tog"><button data-act="pie" data-v="orologio" class="${UI.pie === 'orologio' ? 'on' : ''}">Orologio 24h</button><button data-act="pie" data-v="tipologie" class="${UI.pie === 'tipologie' ? 'on' : ''}">Tipologie</button></span></h3>${settogramma(ds)}</div>
+    <div class="card pie-card"><h3>${icon('orologio')}La giornata<span class="sp"></span><span class="seg-tog"><button data-act="pie" data-v="orologio" class="${UI.pie === 'orologio' ? 'on' : ''}">24 ore</button><button data-act="pie" data-v="tipologie" class="${UI.pie === 'tipologie' ? 'on' : ''}">Tipologie</button></span></h3>${settogramma(ds)}</div>
     <div class="card"><h3>${icon('foglia')}Agenda<span class="sp"></span><button class="btn sm" data-act="new" data-ds="${ds}">＋ Nuovo</button></h3>
-      ${prios.length ? `<div class="small muted" style="margin-bottom:4px">⭐ Le priorità: ${prios.map(o => `<b>${esc(o.t.title)}</b>`).join(' · ')}</div>` : ''}
-      ${items.length ? items.map(o => rowHTML(o)).join('') : '<div class="empty">Nessun impegno in questo giorno.<br>Trascina qui uno sparso oppure premi “Organizza la giornata”.</div>'}
+      ${items.length ? items.map(o => rowHTML(o)).join('') : '<div class="empty">Giornata libera</div>'}
       ${over.length ? `<div class="sub">⏪ Rimasti indietro (${over.length})</div>${over.map(t => rowHTML({ t, ds: t.date, done: false }, { tm: fmtShort(t.date), actions: `<button class="btn sm" data-act="set-today" data-id="${t.id}">Oggi</button><button class="btn sm ghost" data-act="to-sparsi" data-id="${t.id}" title="Togli la data">↩ sparsi</button>` })).join('')}` : ''}
     <div class="tracker">${ensoRing(items.length ? items.filter(o => o.done).length / items.length : 0, `<b>${items.filter(o => o.done).length}/${items.length}</b><span class="small muted">completati</span>`)}${weekStrip()}</div>
     </div>
   </div>
   <div class="grid-tl">
-    <div class="card"><h3>${icon('sassi')}Linea del tempo<span class="sp"></span><span class="small muted">clicca su un orario libero per aggiungere · trascina per spostare</span></h3>${gridHTML([ds], 52)}</div>
+    <div class="card"><h3>${icon('sassi')}Linea del tempo</h3>${gridHTML([ds], 52)}</div>
     <div class="stack">
       <div class="card"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span><span class="sp"></span><button class="btn sm" data-act="goto-sparsi">Tutti</button></h3>
-        <div class="dropsp" data-dropsparsi="1">${sp.length ? sp.sort(spSort).slice(0, 8).map(t => spItemHTML(t, true)).join('') + (sp.length > 8 ? `<div class="small muted">…e altri ${sp.length - 8}</div>` : '') : '<div class="empty">Nessuno sparso. Scrivi in alto ciò che ti viene in mente.</div>'}</div>
-        <div class="small muted">Trascina uno sparso sulla linea del tempo per dargli un orario, o trascina qui un impegno per togliergli la data.</div></div>
-      <div class="card tip"><div class="small muted">Pillola di crescita</div><div class="tn">${esc(tip[0])}</div><div class="tb">${esc(tip[1])}</div><div style="margin-top:8px"><button class="btn sm" data-act="tip-next">Un altro consiglio</button></div></div>
+        <div class="dropsp" data-dropsparsi="1">${sp.length ? sp.sort(spSort).slice(0, 8).map(t => spItemHTML(t, true)).join('') + (sp.length > 8 ? `<div class="small muted">…e altri ${sp.length - 8}</div>` : '') : '<div class="empty">Mente libera 🌿</div>'}</div>
+      </div>
     </div>
   </div>`;
 };
 function onboardHTML() {
-  return `<div class="card onboard" style="margin-bottom:16px"><div class="ob">${ko('saluta')}<div><h3 style="font-size:22px;margin-bottom:6px;font-weight:500">Ti do il benvenuto in Kō, il giardino della mente</h3>
-  <div>Scrivi gli impegni nella barra in alto appena ti vengono in mente. Kō capisce da solo:</div>
-  <ul><li>il giorno: <code>oggi</code> <code>domani</code> <code>venerdì</code> <code>12/12</code> <code>prossima settimana</code></li>
-  <li>l’orario e la durata: <code>15:30</code> <code>alle 9</code> <code>dalle 15 alle 17</code> <code>45m</code> <code>1h30</code></li>
-  <li>tipologia e priorità: <code>#salute</code> <code>#lavoro</code> <code>!alta</code> <code>!bassa</code> · scadenza: <code>entro venerdì</code> · ripetizione: <code>ogni lunedì</code></li></ul>
-  <div>Ciò che non ha una data finisce negli <b>Sparsi</b>: poi premi <b>✨ Organizza</b> e Kō ti propone dove metterli.</div>
-  <div>Ogni compito completato fa crescere il tuo giardino: bonsai, bambù, lanterna e gru di carta.</div>
-  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="load-sample">Prova con degli esempi</button><button class="btn" data-act="settings">📅 Collega Google Calendar</button></div></div></div></div>`;
+  return `<div class="card onboard" style="margin-bottom:16px"><div class="ob">${ko('saluta')}<div><h3 style="font-size:22px;margin-bottom:6px;font-weight:500">Ti do il benvenuto nel tuo giardino</h3>
+  <div>Scrivi o 🎙 detta ciò che ti viene in mente: finisce negli <b>Sparsi</b>, poi lo smisti con calma.</div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="load-sample">Prova con degli esempi</button><button class="btn" data-act="settings">📅 Collega Calendar</button><button class="btn ghost" data-act="help">Come si scrive?</button></div></div></div></div>`;
 }
 function spScore(t) { let sc = (4 - t.prio) * 10; if (t.deadline) sc += Math.max(0, 20 - daysBetween(today(), t.deadline)) * 2; return sc; }
 const spSort = (a, b) => spScore(b) - spScore(a) || a.created - b.created;
@@ -637,19 +646,12 @@ VIEWS.settimana = function () {
   <div class="grid-wk">
     <div class="card side"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span></h3>
       <div class="dropsp" data-dropsparsi="1">${sp.length ? sp.map(t => spItemHTML(t, true)).join('') : '<div class="empty">Nessuno sparso 🎉</div>'}</div>
-      <div class="small muted">Trascina nella tabella per pianificare. Trascina qui un impegno per togliergli la data.</div></div>
+      </div>
     <div class="card" style="padding:10px">${gridHTML(dates, 44)}</div>
   </div>
-  <div class="grid2">
-    <div class="card"><h3>Tempo per tipologia</h3>${S.cats.filter(c => mins[c.id] || c.target).map(c => balRow(c, mins[c.id] || 0, false)).join('') || '<div class="empty">Nessun impegno questa settimana.</div>'}
-      <div class="small muted">Totale pianificato: <b>${fmtDur(tot)}</b>. La tacca nera è il tuo obiettivo settimanale (si cambia in Crescita).</div></div>
-    <div class="card"><h3>Tabella riassuntiva</h3><div class="gwrap"><table style="width:100%;border-collapse:collapse;font-size:13px">
-      <tr>${['', ...dates.map(d => `${GGs[parseD(d).getDay()]} ${parseD(d).getDate()}`)].map(x => `<th style="text-align:left;padding:4px;border-bottom:1px solid var(--line)">${x}</th>`).join('')}</tr>
-      <tr><td class="muted" style="padding:4px">Impegni</td>${dates.map(d => `<td style="padding:4px">${itemsOn(d).length}</td>`).join('')}</tr>
-      <tr><td class="muted" style="padding:4px">Ore</td>${dates.map(d => `<td style="padding:4px">${fmtDur(itemsOn(d).reduce((a, o) => a + (o.t.dur || 0), 0))}</td>`).join('')}</tr>
-      <tr><td class="muted" style="padding:4px">Fatti</td>${dates.map(d => { const it = itemsOn(d); return `<td style="padding:4px">${it.length ? Math.round(it.filter(o => o.done).length / it.length * 100) + '%' : '–'}</td>`; }).join('')}</tr>
-      <tr><td class="muted" style="padding:4px">Alta prior.</td>${dates.map(d => `<td style="padding:4px">${itemsOn(d).filter(o => o.t.prio === 1).length || '–'}</td>`).join('')}</tr>
-    </table></div></div>
+  <div class="grid2" style="grid-template-columns:1fr">
+    <div class="card"><h3>${icon('sassi')}Tempo per tipologia</h3>${S.cats.filter(c => mins[c.id] || c.target).map(c => balRow(c, mins[c.id] || 0, false)).join('') || '<div class="empty">Nessun impegno questa settimana.</div>'}
+      <div class="small muted">Totale: <b>${fmtDur(tot)}</b></div></div>
   </div>`;
 };
 function balRow(c, m, editable) {
@@ -681,13 +683,13 @@ VIEWS.anno = function () {
     <div class="card vision"><div class="small muted">La mia parola dell’anno</div>
       <input class="word" data-vision="word" value="${esc(S.vision.word)}" placeholder="es. EQUILIBRIO" maxlength="30">
       <textarea data-vision="why" rows="2" placeholder="Perché è importante per me? Cosa voglio che cambi entro dicembre?">${esc(S.vision.why)}</textarea>
-      <div class="small muted" style="margin-top:6px">Una parola guida aiuta a decidere quando dire sì e quando dire no.</div></div>
+</div>
     <div class="card"><h3>${icon('montagna')}Obiettivi ${y}<span class="sp"></span>${goals.length ? `<span class="small muted">media ${avg}%</span>` : ''}</h3>
       ${goals.map(goalHTML).join('') || '<div class="empty">Scegli 2–3 obiettivi importanti per quest’anno, in aree diverse della tua vita.</div>'}
       <form data-form="goal-add" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><input type="text" name="text" placeholder="Nuovo obiettivo (specifico e misurabile)" style="flex:1;min-width:180px" required>
       <select name="area">${S.cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><button class="btn pri">Aggiungi</button></form></div>
   </div>
-  <div class="card" style="margin-bottom:14px"><h3>Calendario dell’anno<span class="sp"></span><span class="small muted">colore = ore pianificate · puntino rosso = priorità alta · clicca un giorno per aprirlo</span></h3><div class="months">${months}</div></div>`;
+  <div class="card" style="margin-bottom:14px"><h3>Calendario dell’anno</h3><div class="months">${months}</div></div>`;
 };
 function goalHTML(g) {
   const c = catOf(g.area);
@@ -706,16 +708,19 @@ VIEWS.sparsi = function () {
   if (UI.spMode === 'matrice') {
     const t0 = today(), urg = t => t.deadline && daysBetween(t0, t.deadline) <= 3, imp = t => t.prio <= 2;
     const Q = [['q1', 'Fai subito', 'Importante e urgente', t => imp(t) && urg(t)], ['q2', 'Pianifica', 'Importante, non urgente: qui si cresce', t => imp(t) && !urg(t)], ['q3', 'Sbriga in fretta o delega', 'Urgente, poco importante', t => !imp(t) && urg(t)], ['q4', 'Rimanda o lascia andare', 'Né urgente né importante', t => !imp(t) && !urg(t)]];
-    body = `<div class="matrix">${Q.map(([c, h, p, f]) => { const l = sp.filter(f); return `<div class="quad ${c}"><h4>${h} <span class="muted small">(${l.length})</span></h4><p>${p}</p>${l.map(t => spItemHTML(t, true)).join('') || '<div class="small muted">—</div>'}</div>`; }).join('')}</div>
-      <div class="small muted" style="margin-top:8px">Importante = priorità alta o media · Urgente = scadenza entro 3 giorni. Clicca un impegno per cambiarne priorità o scadenza.</div>`;
+    body = `<div class="matrix">${Q.map(([c, h, p, f]) => { const l = sp.filter(f); return `<div class="quad ${c}"><h4>${h} <span class="muted small">(${l.length})</span></h4><p>${p}</p>${l.map(t => spItemHTML(t, true)).join('') || '<div class="small muted">—</div>'}</div>`; }).join('')}</div>`;
   } else {
-    body = sp.length ? `<div class="dropsp" data-dropsparsi="1">${sp.map(t => spItemHTML(t, false)).join('')}</div>` : `<div class="empty">Nessun impegno sparso${UI.spCat || UI.spPrio ? ' con questi filtri' : ''}. Mente libera! 🌿</div>`;
+    const inb = sp.filter(t => t.inbox).sort((a, b) => a.created - b.created), rest = sp.filter(t => !t.inbox);
+    body = (inb.length ? `<div class="sub" style="margin-top:0">Da smistare (${inb.length})</div>${inb.map(t => spItemHTML(t, false)).join('')}<div class="sub">Smistati, senza giorno (${rest.length})</div>` : '') +
+      (rest.length ? `<div class="dropsp" data-dropsparsi="1">${rest.map(t => spItemHTML(t, false)).join('')}</div>` : (inb.length ? '<div class="empty">Ancora niente.</div>' : `<div class="empty">Nessun impegno sparso${UI.spCat || UI.spPrio ? ' con questi filtri' : ''}. Mente libera! 🌿</div>`));
   }
   main.innerHTML = `
-  <div class="bar"><h2>Impegni sparsi <small>${sparsi().length} da pianificare</small></h2>
+  <div class="bar"><h2>Impegni sparsi <small>${sparsi().length} da pianificare${daSmistare().length ? ` · ${daSmistare().length} da smistare` : ''}</small></h2>
+    <button class="btn" data-act="voice" title="Detta uno o più impegni">🎙 Detta</button>
+    ${daSmistare().length ? `<button class="btn moss" data-act="triage">🧺 Smista (${daSmistare().length})</button>` : ''}
     <span class="seg-tog"><button data-act="sp-mode" data-v="lista" class="${UI.spMode === 'lista' ? 'on' : ''}">Elenco</button><button data-act="sp-mode" data-v="matrice" class="${UI.spMode === 'matrice' ? 'on' : ''}">Urgente / importante</button></span>
-    <select data-act-change="sp-cat" class="btn sm"><option value="">Tutte le tipologie</option>${S.cats.map(c => `<option value="${c.id}" ${UI.spCat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-    <select data-act-change="sp-prio" class="btn sm"><option value="">Tutte le priorità</option>${[1, 2, 3].map(p => `<option value="${p}" ${UI.spPrio === String(p) ? 'selected' : ''}>${PRIO[p]}</option>`).join('')}</select>
+    <select data-act-change="sp-cat" class="btn sm hide-m"><option value="">Tutte le tipologie</option>${S.cats.map(c => `<option value="${c.id}" ${UI.spCat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+    <select data-act-change="sp-prio" class="btn sm hide-m"><option value="">Tutte le priorità</option>${[1, 2, 3].map(p => `<option value="${p}" ${UI.spPrio === String(p) ? 'selected' : ''}>${PRIO[p]}</option>`).join('')}</select>
     <button class="btn pri" data-act="organize" data-scope="all">✨ Organizza tutto</button></div>
   <div class="card">${body}</div>
   ${doneRecent.length ? `<div class="card" style="margin-top:14px"><h3>✓ Fatti di recente</h3>${doneRecent.map(t => rowHTML({ t, ds: '', done: true }, { tm: '✓' })).join('')}</div>` : ''}`;
@@ -737,12 +742,12 @@ VIEWS.crescita = function () {
   const past = Object.keys(S.journal).sort().reverse().filter(d => d !== jd).slice(0, 6);
   main.innerHTML = `
   <div class="bar"><h2>Riflessioni <small>il tuo giardino interiore</small></h2><button class="btn" data-act="goto-coach">✨ Parla con il coach</button></div>
-  <div class="card" style="margin-bottom:16px"><h3>${icon('germoglio')}Il tuo giardino<span class="sp"></span><span class="small muted" style="font-family:var(--sans)">cresce con ogni compito completato</span></h3>${gardenHTML()}</div>
+  <div class="card" style="margin-bottom:16px"><h3>${icon('germoglio')}Il tuo giardino</h3>${gardenHTML()}</div>
   <div class="grid2">
-    <div class="card"><h3>${icon('lanterna')}Consigli per te</h3>${ins.length ? ins.map(i => `<div class="ins">${icon(INS_IC[i.ic] || 'foglia')}<div class="tx">${i.tx}</div>${i.act ? `<button class="btn sm" data-act="${i.act}" data-id="${i.data || ''}" data-ds="${i.data || ''}" data-scope="${i.data || ''}">${i.label}</button>` : ''}</div>`).join('') : '<div class="empty">Tutto in equilibrio. Continua così! 🌿</div>'}</div>
+    <div class="card"><h3>${icon('lanterna')}Consigli per te</h3>${ins.length ? ins.slice(0, 4).map(i => `<div class="ins">${icon(INS_IC[i.ic] || 'foglia')}<div class="tx">${i.tx}</div>${i.act ? `<button class="btn sm" data-act="${i.act}" data-id="${i.data || ''}" data-ds="${i.data || ''}" data-scope="${i.data || ''}">${i.label}</button>` : ''}</div>`).join('') : '<div class="empty">Tutto in equilibrio. Continua così! 🌿</div>'}</div>
     <div class="stack">
       <div class="card tip"><div class="small muted">Pillola di crescita</div><div class="tn">${esc(tip[0])}</div><div class="tb">${esc(tip[1])}</div><div style="margin-top:8px"><button class="btn sm" data-act="tip-next">Un altro consiglio</button></div></div>
-      <div class="card"><h3>${icon('sassi')}Equilibrio della settimana</h3>${S.cats.map(c => balRow(c, mins[c.id] || 0, true)).join('')}<div class="small muted">Barra = ore pianificate questa settimana; tacca = il tuo obiettivo (modificabile). Kō ti avvisa quando un’area resta indietro.</div></div>
+      <div class="card"><h3>${icon('sassi')}Equilibrio della settimana</h3>${S.cats.map(c => balRow(c, mins[c.id] || 0, true)).join('')}</div>
     </div>
   </div>
   <div class="grid2">
@@ -832,7 +837,6 @@ function openEditor(id, ds, preset) {
     </div>
     <div class="quick">Durata: ${[15, 30, 45, 60, 90, 120, 180, 240].map(m => `<button type="button" class="chip" data-dur="${m}">${fmtDur(m)}</button>`).join('')}</div>
     <div class="quick">Riprogramma: <button type="button" class="chip" data-setdate="${t0}">Oggi</button><button type="button" class="chip" data-setdate="${addDays(t0, 1)}">Domani</button><button type="button" class="chip" data-setdate="${addDays(t0, 2)}">Dopodomani</button><button type="button" class="chip" data-setdate="${mondayOf(addDays(t0, 7))}">Lunedì prossimo</button><button type="button" class="chip" data-setdate="${addDays(t.date || t0, 7)}">+1 settimana</button><button type="button" class="chip" data-setdate="">↩ Togli data (sparsi)</button></div>
-    <div class="hint">Senza giorno l’impegno resta negli <b>sparsi</b>: lo pianifichi dopo, anche con ✨ Organizza.</div>
     <div class="f3">
       <label>Scadenza (facoltativa)<input type="date" name="deadline" value="${t.deadline || ''}"></label>
       <label>Impegno mentale<select name="energy">${Object.entries(ENERGIA).map(([k, v]) => `<option value="${k}" ${t.energy === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -866,7 +870,7 @@ function openEditor(id, ds, preset) {
     e.preventDefault(); const o = read(); if (!o.title) return;
     if (ex && ex.ext && o.type !== ex.type) o.typeSet = true;
     snapshotUndo();
-    if (ex) Object.assign(ex, o); else S.tasks.push(o);
+    smistato(o); if (ex) { Object.assign(ex, o); smistato(ex); } else S.tasks.push(o);
     save(); closeModal(); render();
     toast(ex ? 'Impegno aggiornato' : (o.date ? `Aggiunto: ${fmtShort(o.date)}${o.start ? ' alle ' + o.start : ''}` : 'Aggiunto agli sparsi'), 'Annulla', undo);
   };
@@ -926,7 +930,7 @@ function openOrganizer(scope) {
     const { props, unplaced, tips } = res;
     if (!props.length && !unplaced.length) { out.innerHTML = `<div class="empty">Non c’è nulla da organizzare in questo periodo: nessuno sparso, nessun impegno senza orario${$('#oz-o', sh).checked ? ', nessun arretrato' : ''}. 🌿</div>${tips.length ? tipsHTML(tips) : ''}`; return; }
     props.sort((a, b) => (a.ds + a.start).localeCompare(b.ds + b.start));
-    out.innerHTML = `${props.length ? `<div class="small muted" style="margin-bottom:4px">Controlla, modifica giorno e ora se vuoi, togli la spunta a ciò che non ti convince.</div>` : ''}
+    out.innerHTML = `
       ${props.map((p, i) => { const t = taskById(p.id), c = catOf(t.type), bad = overlapCheck(p); return `<div class="prop ${bad ? 'bad' : ''}" data-i="${i}"><input type="checkbox" class="chk" style="--c:${c.color}" checked><div><b>${esc(t.title)}</b>${metaHTML(t)}</div><input type="date" class="pd" value="${p.ds}"><input type="time" class="pt" value="${p.start}" step="300"><div class="why">${esc(p.why)}${bad ? '<br><b style="color:#b42318">⚠ si sovrappone a un impegno esistente</b>' : ''}</div></div>`; }).join('')}
       ${unplaced.length ? `<div class="sub">Non collocati (${unplaced.length})</div>${unplaced.map(u => `<div class="small" style="padding:4px 0">• <b>${esc(u.t.title)}</b> — <span class="muted">${esc(u.why)}</span></div>`).join('')}` : ''}
       ${tips.length ? tipsHTML(tips) : ''}
@@ -936,7 +940,7 @@ function openOrganizer(scope) {
       out.querySelectorAll('.prop').forEach(r => {
         if (!r.querySelector('.chk').checked) return;
         const p = props[+r.dataset.i], t = taskById(p.id), d = r.querySelector('.pd').value, tm = r.querySelector('.pt').value;
-        if (t && d) { t.date = d; t.start = tm || null; n++; }
+        if (t && d) { smistato(t); t.date = d; t.start = tm || null; n++; }
       });
       save(); closeModal(); render(); toast(`Pianificati ${n} impegni`, 'Annulla', undo, 7000);
     });
@@ -949,7 +953,7 @@ function planOne(id) {
   const t = taskById(id); if (!t) return;
   const res = planLocal(today(), 14, true, [id]);
   if (!res.props.length) { toast('Nessuno spazio libero adatto nei prossimi 14 giorni'); return; }
-  const p = res.props[0]; snapshotUndo(); t.date = p.ds; t.start = p.start; save(); render();
+  const p = res.props[0]; snapshotUndo(); smistato(t); t.date = p.ds; t.start = p.start; save(); render();
   toast(`«${esc(t.title)}» → ${fmtShort(p.ds)} alle ${p.start}`, 'Annulla', undo, 7000);
 }
 
@@ -970,6 +974,7 @@ function openSettings() {
       <label><span><input type="checkbox" name="lunchOn" ${s.lunchOn ? 'checked' : ''}> Pausa pranzo</span><span style="display:flex;gap:4px"><input type="time" name="lunchStart" value="${s.lunchStart}" style="flex:1"><input type="time" name="lunchEnd" value="${s.lunchEnd}" style="flex:1"></span></label>
       <label><span><input type="checkbox" name="sound" ${s.sound !== false ? 'checked' : ''}> Suoni gentili</span><span class="small">campana al completamento</span></label>
     </div>
+    <div class="set-sec"><h4>Sul telefono</h4><div class="small muted">Android (Chrome): menu ⋮ → <b>Installa app</b>. iPhone (Safari): <b>Condividi</b> → <b>Aggiungi alla schermata Home</b>.</div>${INSTALL.ev ? '<button type="button" class="btn sm" data-act="install" style="margin-top:6px">📲 Installa ora</button>' : ''}</div>
     ${ponteSettingsHTML()}
     <div class="set-sec"><h4>Tipologie</h4><div class="small muted" style="margin-bottom:6px">Colore · nome · icona · ore a settimana che vorresti dedicarci</div>
       <div id="cats">${S.cats.map(catEdHTML).join('')}</div>
@@ -1084,6 +1089,7 @@ function endDrag(apply) {
   justDragged = true; setTimeout(() => justDragged = false, 60);
   const tg = d.target, t = taskById(d.id); if (!apply || !tg || !t || fixedT(t)) return;
   snapshotUndo();
+  if (tg.kind !== 'sparsi') smistato(t);
   if (tg.kind === 'time') { t.date = tg.ds; t.start = toHM(tg.start); toast(`Spostato a ${fmtShort(tg.ds)} alle ${t.start}`, 'Annulla', undo); }
   else if (tg.kind === 'date') { t.date = tg.ds; t.start = null; toast(`Spostato a ${fmtShort(tg.ds)} (senza orario)`, 'Annulla', undo); }
   else { t.date = null; t.start = null; toast('Rimesso tra gli sparsi', 'Annulla', undo); }
@@ -1134,10 +1140,15 @@ function act(name, el, e) {
     case 'organize': openOrganizer(el.dataset.scope || 'week'); break;
     case 'organize-next-week': openOrganizer('next-week'); break;
     case 'plan-one': planOne(id); break;
-    case 'set-today': case 'set-tomorrow': { const t = taskById(id); if (!t) break; snapshotUndo(); t.date = name === 'set-today' ? t0 : addDays(t0, 1); save(); render(); toast(`«${esc(t.title)}» → ${fmtShort(t.date)}${t.start ? ' alle ' + t.start : ''}`, 'Annulla', undo); break; }
+    case 'set-today': case 'set-tomorrow': { const t = taskById(id); if (!t) break; snapshotUndo(); smistato(t); t.date = name === 'set-today' ? t0 : addDays(t0, 1); save(); render(); toast(`«${esc(t.title)}» → ${fmtShort(t.date)}${t.start ? ' alle ' + t.start : ''}`, 'Annulla', undo); break; }
     case 'to-sparsi': { const t = taskById(id); if (!t) break; snapshotUndo(); t.date = null; t.start = null; save(); render(); toast('Rimesso tra gli sparsi', 'Annulla', undo); break; }
     case 'done-one': { const t = taskById(id); if (!t) break; snapshotUndo(); const before = gardenStats(), rect = el.getBoundingClientRect(); setDone(t, null, true); save(); render(); reward(before, rect); break; }
     case 'focus': openFocus(id); break;
+    case 'voice': startVoice(); break;
+    case 'help': openModal(`<div class="mh"><h3>Come si scrive</h3><button class="btn ghost" data-act="close">✕</button></div><div class="quick" style="font-size:14px;line-height:2"><span class="chip">domani</span><span class="chip">venerdì</span><span class="chip">12/12</span><span class="chip">15:30</span><span class="chip">dalle 15 alle 17</span><span class="chip">45m</span><span class="chip">1h30</span><span class="chip">#salute</span><span class="chip">!alta</span><span class="chip">entro venerdì</span><span class="chip">ogni lunedì</span></div><p class="hint">A voce: separa più impegni con «e poi».</p>`); break;
+    case 'install': installApp(); break;
+    case 'triage': openTriage(id || null); break;
+    case 'use-hint': { const t = taskById(id); if (!t) break; snapshotUndo(); applyHint(t); save(); render(); toast(`«${esc(t.title)}» smistato${t.date ? ' → ' + fmtShort(t.date) + (t.start ? ' ' + t.start : '') : ''}`, 'Annulla', undo); break; }
     case 'sync': if (ponteOn()) syncAll(true); else openSettings(); break;
     case 'del': { snapshotUndo(); S.tasks = S.tasks.filter(x => x.id !== id); save(); render(); toast('Eliminato', 'Annulla', undo); break; }
     case 'load-sample': loadSample(); break;
@@ -1223,21 +1234,128 @@ function preview() {
   if (!v) { box.innerHTML = ''; return; }
   const p = parseQuick(v), c = p.type ? catOf(p.type) : null;
   box.innerHTML = `<span class="chip"><b>${esc(p.title)}</b></span>` +
-    (p.date ? `<span class="chip">📅 ${fmtShort(p.date)}</span>` : '<span class="chip">🧺 negli sparsi</span>') +
+    '<span class="chip">🧺 va negli sparsi</span>' + (p.date ? `<span class="chip">💡 ${fmtShort(p.date)}</span>` : '') +
     (p.start ? `<span class="chip">🕒 ${p.start}</span>` : '') + (p.dur ? `<span class="chip">⏱ ${fmtDur(p.dur)}</span>` : '') +
     (c ? `<span class="chip" style="--c:${c.color}"><span class="dot"></span>${esc(c.name)}</span>` : '') + (p.prio ? `<span class="prio p${p.prio}">${PRIO[p.prio]}</span>` : '') +
     (p.deadline ? `<span class="chip">⚑ entro ${fmtShort(p.deadline)}</span>` : '') + (p.rep ? `<span class="chip">↻ ${REP[p.rep].toLowerCase()}</span>` : '');
 }
 capIn.addEventListener('input', preview);
+/* tutto ciò che si annota (scritto o dettato) finisce negli Sparsi "da smistare";
+   giorno, ora, tipologia… riconosciuti nel testo restano come suggerimento da confermare */
+function captureItems(text, voice) {
+  const parts = text.split(voice ? /\s*(?:\be poi\b|\bpoi ancora\b|\bpunto e a capo\b|\bpunto\b|\ba capo\b|\bnuovo impegno\b|\baltro impegno\b|[;\n])\s*/i : /\s*[;\n]\s*/).map(x => x.trim()).filter(x => x.length > 1);
+  if (!parts.length) return [];
+  snapshotUndo();
+  const added = parts.map(x => {
+    const p = cleanParsed(parseQuick(x)), title = p.title; delete p.title;
+    const t = newTask({ title, dur: p.dur || (p.start ? 60 : 30), inbox: true, hint: Object.keys(p).length ? p : null, voice: !!voice });
+    S.tasks.push(t); return t;
+  });
+  save(); chimeSoft(); render();
+  toast(added.length > 1 ? `${added.length} impegni negli sparsi, da smistare 🌱` : `«${esc(added[0].title)}» negli sparsi, da smistare 🌱`, 'Smista', () => openTriage(added[0].id), 6000);
+  return added;
+}
+function applyHint(t) {
+  const h = t.hint || {};
+  ['date', 'start', 'dur', 'type', 'prio', 'deadline', 'rep'].forEach(k => { if (h[k] != null) t[k] = h[k]; });
+  if (t.start && !t.date) t.date = today();
+  if (isRec(t) && !t.date) t.date = today();
+  smistato(t);
+}
 $('#capture').addEventListener('submit', e => {
   e.preventDefault(); e.stopPropagation();
   const v = capIn.value.trim(); if (!v) return;
-  const p = cleanParsed(parseQuick(v));
-  const t = newTask({ dur: p.start ? 60 : 30, ...p });
-  snapshotUndo(); S.tasks.push(t); save(); chimeSoft();
-  capIn.value = ''; preview(); render();
-  toast(t.date ? `Aggiunto: ${fmtShort(t.date)}${t.start ? ' alle ' + t.start : ''}` : 'Piantato tra gli sparsi 🌱', 'Modifica', () => openEditor(t.id));
+  captureItems(v, false); capIn.value = ''; preview();
 });
+
+/* ───────── dettatura a voce (gratuita, riconoscimento del browser) ───────── */
+let REC = null;
+function startVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = $('#micBtn');
+  if (!SR) { toast('Questo browser non riconosce la voce: usa Chrome, oppure il microfono della tastiera del telefono.'); capIn.focus(); return; }
+  if (REC) { REC.stop(); return; }
+  const r = new SR(); REC = r;
+  r.lang = 'it-IT'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+  let finalText = '', silence;
+  const base = capIn.value.trim();
+  const stopSoon = () => { clearTimeout(silence); silence = setTimeout(() => r.stop(), 2600); };
+  r.onstart = () => { btn?.classList.add('on'); document.body.classList.add('listening'); capIn.placeholder = 'Ti ascolto… separa più impegni dicendo «e poi» o «punto»'; bowl(784, .05, 0, .8); stopSoon(); };
+  r.onresult = ev => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) { const tr = ev.results[i][0].transcript; if (ev.results[i].isFinal) finalText += ' ' + tr; else interim += tr; }
+    capIn.value = (base + ' ' + finalText + ' ' + interim).replace(/\s+/g, ' ').trim(); preview(); stopSoon();
+  };
+  r.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Consenti l’uso del microfono al browser per dettare.'); else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('Dettatura interrotta: ' + ev.error); };
+  r.onend = () => {
+    clearTimeout(silence); REC = null; btn?.classList.remove('on'); document.body.classList.remove('listening');
+    capIn.placeholder = 'Annota un pensiero, un impegno… es. «dentista venerdì 15:30 45m #salute !alta»';
+    const txt = (base + ' ' + finalText).trim();
+    if (txt) { captureItems(txt, true); capIn.value = ''; preview(); }
+  };
+  try { r.start(); } catch (e) { REC = null; toast('Non riesco ad avviare il microfono.'); }
+}
+
+/* ───────── smistamento rapido, uno alla volta ───────── */
+function openTriage(startId) {
+  let list = daSmistare().sort((a, b) => a.created - b.created);
+  if (!list.length) { toast('Niente da smistare: mente sgombra 🌿'); return; }
+  if (startId) { const i = list.findIndex(t => t.id === startId); if (i > 0) list = [...list.slice(i), ...list.slice(0, i)]; }
+  let idx = 0, done = 0;
+  snapshotUndo();
+  const t0 = today();
+  const dayChips = [['', 'Senza giorno'], [t0, 'Oggi'], [addDays(t0, 1), 'Domani']].concat(range(2, 7).map(i => { const d = addDays(t0, i); return [d, GG[parseD(d).getDay()].replace(/^./, c => c.toUpperCase()) + ' ' + parseD(d).getDate()]; }));
+  const sh = openModal('<div id="tri"></div>');
+  function show() {
+    const t = list[idx];
+    if (!t) { closeModal(); render(); if (done) { chimeBig(); koSay(done > 1 ? `${done} impegni smistati. Mente sgombra.` : 'Smistato. Mente sgombra.', 'gioia'); } return; }
+    const h = t.hint || {}, sel = { date: h.date || '', start: h.start || '', type: h.type || (t.type !== 'altro' ? t.type : ''), prio: h.prio || t.prio || 2, dur: h.dur || t.dur || 30, deadline: h.deadline || t.deadline || '' };
+    $('#tri', sh).innerHTML = `<div class="mh"><h3>🧺 Smista <small class="muted" style="font:500 14px var(--sans)">${idx + 1} di ${list.length}</small></h3><button class="btn ghost" data-act="close">✕</button></div>
+      <input class="tri-title" value="${esc(t.title)}" style="width:100%;font:600 20px var(--serif);padding:10px 14px">
+      ${t.voice ? '<div class="hint">🎙 dettato a voce: correggi il testo se serve</div>' : ''}
+      ${hintText(h) ? `<div class="hint">💡 Ho capito: <b>${esc(hintText(h))}</b> (già selezionato qui sotto)</div>` : ''}
+      <div class="sub">Quando?</div><div class="quick tri-days">${dayChips.map(([d, l]) => `<button type="button" class="chip ${sel.date === d ? 'on' : ''}" data-d="${d}">${l}</button>`).join('')}<input type="date" class="tri-date" value="${sel.date && !dayChips.some(c => c[0] === sel.date) ? sel.date : ''}"><input type="time" class="tri-time" value="${sel.start}" step="300" title="Ora (facoltativa)"></div>
+      <div class="sub">Tipologia</div><div class="quick tri-cats">${S.cats.map(c => `<button type="button" class="chip ${sel.type === c.id ? 'on' : ''}" data-c="${c.id}" style="--c:${c.color}">${icon(c.icon || 'foglia', 'ic ic-xs')}${esc(c.name)}</button>`).join('')}</div>
+      <div class="sub">Priorità e durata</div><div class="quick"><span class="seg tri-prio" style="min-width:240px">${[1, 2, 3].map(p => `<button type="button" class="p${p} ${sel.prio == p ? 'on' : ''}" data-p="${p}">${PRIO[p]}</button>`).join('')}</span>
+        <span class="tri-durs">${[15, 30, 45, 60, 90, 120, 180].map(m => `<button type="button" class="chip ${sel.dur == m ? 'on' : ''}" data-m="${m}">${fmtDur(m)}</button>`).join('')}</span></div>
+      <div class="sub">Scadenza (facoltativa)</div><input type="date" class="tri-dl" value="${sel.deadline}">
+      <div class="mf"><button class="btn danger" data-tri="del">🗑 Elimina</button><button class="btn ghost" data-tri="skip">Salta</button><button class="btn" data-tri="edit">Scheda completa</button><span class="sp"></span><button class="btn pri" data-tri="ok">Smista ${idx + 1 < list.length ? '→' : '✓'}</button></div>`;
+    const root = $('#tri', sh), one = (selAll, btn) => { root.querySelectorAll(selAll).forEach(b => b.classList.toggle('on', b === btn)); };
+    root.querySelectorAll('.tri-days .chip').forEach(b => b.onclick = () => { sel.date = b.dataset.d; root.querySelector('.tri-date').value = ''; one('.tri-days .chip', b); if (!sel.date) { sel.start = ''; root.querySelector('.tri-time').value = ''; } });
+    root.querySelector('.tri-date').onchange = e => { sel.date = e.target.value; one('.tri-days .chip', null); };
+    root.querySelector('.tri-time').onchange = e => { sel.start = e.target.value; if (sel.start && !sel.date) { sel.date = t0; one('.tri-days .chip', root.querySelector(`.tri-days [data-d="${t0}"]`)); } };
+    root.querySelectorAll('.tri-cats .chip').forEach(b => b.onclick = () => { sel.type = b.dataset.c; one('.tri-cats .chip', b); });
+    root.querySelectorAll('.tri-prio button').forEach(b => b.onclick = () => { sel.prio = +b.dataset.p; one('.tri-prio button', b); });
+    root.querySelectorAll('.tri-durs .chip').forEach(b => b.onclick = () => { sel.dur = +b.dataset.m; one('.tri-durs .chip', b); });
+    root.querySelector('.tri-dl').onchange = e => { sel.deadline = e.target.value; };
+    root.querySelector('[data-tri="ok"]').onclick = () => {
+      t.title = root.querySelector('.tri-title').value.trim() || t.title;
+      t.date = sel.date || null; t.start = sel.date ? (sel.start || null) : null; t.type = sel.type || 'altro'; t.prio = sel.prio; t.dur = sel.dur; t.deadline = sel.deadline || null;
+      if (h.rep && t.date) t.rep = h.rep;
+      smistato(t); delete t.voice; save(); done++; idx++;
+      const r = root.querySelector('[data-tri="ok"]').getBoundingClientRect(); burstAt(r.left + r.width / 2, r.top + r.height / 2, 6); chimeDone();
+      show();
+    };
+    root.querySelector('[data-tri="skip"]').onclick = () => { idx++; show(); };
+    root.querySelector('[data-tri="del"]').onclick = () => { S.tasks = S.tasks.filter(x => x.id !== t.id); save(); list.splice(idx, 1); show(); };
+    root.querySelector('[data-tri="edit"]').onclick = () => { closeModal(); openEditor(t.id); };
+    root.querySelector('.tri-title').focus();
+  }
+  show();
+}
+
+/* ───────── installazione sul telefono ───────── */
+const INSTALL = { ev: null };
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function showInstallBtn() { const b = $('#installBtn'); if (b) b.classList.toggle('hidden', isStandalone() || !(INSTALL.ev || isIOS())); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL.ev = e; showInstallBtn(); });
+window.addEventListener('appinstalled', () => { INSTALL.ev = null; showInstallBtn(); koSay('Ora Kō vive anche sul tuo telefono.', 'gioia'); });
+async function installApp() {
+  if (INSTALL.ev) { INSTALL.ev.prompt(); await INSTALL.ev.userChoice; INSTALL.ev = null; showInstallBtn(); return; }
+  openModal(`<div class="mh"><h3>📲 Installa Kō</h3><button class="btn ghost" data-act="close">✕</button></div>
+    <ol style="font-size:16px;line-height:2;padding-left:22px;margin:0"><li>Apri questa pagina in <b>Safari</b></li><li>Tocca <b>Condividi</b> <span style="font-size:20px">⎋</span></li><li><b>Aggiungi alla schermata Home</b></li></ol>`);
+}
 
 /* ───────── avvio: vedi ponte.js ───────── */
 setInterval(() => { if (UI.view === 'oggi' && !DR && $('#modal').classList.contains('hidden')) render(); }, 5 * 60 * 1000);

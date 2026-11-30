@@ -215,7 +215,7 @@ function openModalCode(code) {
 
 /* ───────── avvio dell'app ───────── */
 document.body.insertAdjacentHTML('afterbegin', ART_DEFS);
-render();
+render(); showInstallBtn();
 probeArt(() => { if (Object.keys(ART_IMG).length) render(); });
 if (ponteOn()) syncAll(false);
 setInterval(() => { if (ponteOn() && document.visibilityState === 'visible') syncAll(false); }, 3 * 60 * 1000);
