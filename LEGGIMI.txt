@@ -1,0 +1,35 @@
+Kō · il giardino della mente
+=============================
+
+App personale per organizzare giornata, settimana e anno, con crescita personale.
+Si apre con index.html (meglio da un indirizzo web, es. GitHub Pages: così funziona anche sul telefono e si installa come app).
+
+FILE
+- index.html ......... pagina e grafica (stile zen)
+- arte.js ............ disegni: Kō, icone, bonsai, bambù, lanterna
+- app.js ............. logica: impegni, viste, organizzatore, consigli, coach Gemini
+- ricompense.js ...... ensō, foglie, campana, giardino che cresce, focus con timer
+- ponte.js ........... collegamento con Google Calendar e salvataggio su Google Drive
+- ponte-apps-script.gs  codice del "ponte" da incollare su script.google.com
+                        (più comodo: Impostazioni ⚙ → "Copia il codice del ponte", ha già la tua chiave)
+- sw.js, manifest ..... per installarla come app e usarla offline (aggiornando: alzare VERSIONE in sw.js)
+
+DATI
+- Restano nel browser del dispositivo.
+- Con il ponte attivo vengono salvati anche nel file "Kō - dati.json" sul TUO Google Drive
+  e ritrovati su ogni dispositivo (stesso indirizzo del ponte e stessa chiave).
+- In Impostazioni: esporta / importa backup (.json).
+
+GOOGLE CALENDAR
+- Gli eventi arrivano da soli: all'apertura dell'app, ogni 3 minuti mentre è aperta e quando ci torni.
+- Si spostano su Google Calendar; in Kō si spuntano, si cambia tipologia/priorità, si possono nascondere.
+
+LE TUE IMMAGINI (facoltative)
+Metti nella cartella img/ dei PNG con sfondo trasparente e questi nomi: l'app li usa al posto dei disegni.
+  ko-medita.png  ko-gioia.png  ko-saluta.png  ko-dorme.png
+  bonsai-0.png … bonsai-4.png      (semina, germoglio, crescita, giovane, maturo)
+  bambu-0.png … bambu-3.png        (germoglio, crescita rapida, canne e foglie, stabile)
+  lanterna-0.png … lanterna-3.png  (spenta, accensione, splendore, completa)
+  icona-foglia.png icona-sassi.png icona-gru.png icona-goccia.png icona-lanterna.png
+  icona-germoglio.png icona-pennello.png icona-libro.png icona-montagna.png icona-tazza.png
+  icona-casa.png icona-torii.png
