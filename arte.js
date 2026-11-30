@@ -117,7 +117,7 @@ function ensoRing(pct, inner = '') {
 const ART_IMG = {};
 const ART_PRONTE = ['ko-medita', 'ko-gioia', 'ko-saluta', 'ko-dorme', 'ko-annaffia', 'ko-origami', 'ko-piega', 'ko-legge', 'ko-germoglio', 'ko-gru',
   'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3', 'lanterna-0', 'lanterna-1', 'lanterna-2', 'lanterna-3',
-  'icona-foglia', 'icona-sassi', 'icona-gru', 'icona-goccia', 'icona-germoglio', 'icona-enso', 'scena-percorso', 'scena-giardino', 'scena-crescita', 'carta-washi', 'carta-scura'];
+  'icona-foglia', 'icona-sassi', 'icona-gru', 'icona-goccia', 'icona-germoglio', 'icona-enso', 'scena-percorso', 'scena-giardino', 'scena-crescita', 'carta-washi', 'carta-scura', 'sabbia'];
 ART_PRONTE.forEach(n => { ART_IMG[n] = `img/${n}.webp`; });
 /* sostituzione facoltativa: un PNG con lo stesso nome in img/ prende il posto del disegno */
 const ART_NAMES = ['ko-medita', 'ko-gioia', 'ko-saluta', 'ko-dorme', 'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3', 'lanterna-0', 'lanterna-1', 'lanterna-2', 'lanterna-3', ...Object.keys(ICON_SVG).map(k => 'icona-' + k)].filter(n => !ART_PRONTE.includes(n));

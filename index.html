@@ -476,6 +476,91 @@ html[data-theme=notte] .celebrate{background:radial-gradient(circle,rgba(90,70,3
 }
 img.art-img[src$="bonsai-4.webp"]{border-radius:18px;box-shadow:0 6px 16px rgba(90,70,40,.18);filter:none!important}
 .crane-ghost img,.crane-ghost svg{width:120px;max-width:70%;margin:0 auto;opacity:.35;filter:grayscale(.4)}
+
+/* ───── vista MESE ───── */
+.mese-wrap{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:16px;align-items:start;margin-bottom:16px}
+.month-card{padding:14px}
+.mgrid2{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.mwd{font:700 11.5px var(--sans);color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:.08em;padding:2px 0 4px}
+.mc{position:relative;min-height:108px;border:1.5px solid var(--line);border-radius:14px;background:var(--washi),var(--tile);padding:6px 6px 9px;text-align:left;display:flex;flex-direction:column;align-items:stretch;gap:3px;overflow:hidden;transition:transform .15s,box-shadow .2s,border-color .2s;font:inherit;color:inherit;min-width:0}
+.mc:hover{box-shadow:0 6px 14px rgba(110,90,60,.14);transform:translateY(-1px)}
+.mc.out{background:transparent;border:1.5px dashed var(--line);opacity:.4;pointer-events:none}
+.mc.past{opacity:.78}
+.mc.we{background:var(--washi),color-mix(in srgb,var(--soft) 55%,var(--tile))}
+.mn{font:600 16px/1.1 var(--serif);align-self:flex-start;min-width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.mc.we .mn{color:var(--muted)}
+.mc.today .mn{background:var(--moss);color:var(--accent-ink)}
+.mc.today{border-color:color-mix(in srgb,var(--moss) 60%,var(--line))}
+.mc.sel{border-color:var(--wood);box-shadow:0 0 0 3px color-mix(in srgb,var(--wood) 22%,transparent);opacity:1}
+.mchips{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mchip{font-size:11px;line-height:1.35;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--c) 15%,transparent);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mchip i{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.mchip.done{opacity:.5;text-decoration:line-through}
+.mmore{font-size:11px;color:var(--muted);padding-left:4px}
+.mdots{display:none}
+.mflag{position:absolute;top:6px;right:7px;font-size:12px;color:var(--rust);font-weight:800}
+.mload{position:absolute;left:0;bottom:0;height:3px;width:var(--p);background:var(--lc);opacity:.7;border-radius:0 3px 0 0}
+.mday-card h3{text-transform:none}
+.mday-card{scroll-margin-top:96px}
+.mdl{font-size:13px;color:var(--rust);padding:6px 2px;cursor:pointer}
+.small-art img,.small-art svg{width:120px}
+@media(min-width:861px){.hero.wide{flex-direction:row;align-items:center;padding:14px 24px;gap:24px}.hero.wide .art{width:380px;height:auto;flex:none;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(90,70,40,.12)}.hero.wide .art img{height:auto}.hero.wide .hx{padding:0;flex-direction:column;align-items:flex-start}.hero.wide .hx h2{font-size:38px}.hero.wide .acts{margin:12px 0 0}}
+
+/* tessera larga: il giardino di sabbia */
+.tile.wide-tile{grid-column:1/-1;flex-direction:row;padding:0;overflow:hidden;min-height:150px;position:relative;align-items:stretch;text-align:left;border-color:color-mix(in srgb,var(--wood) 35%,var(--line))}
+.wide-tile .wt-img{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.wide-tile:hover .wt-img{transform:scale(1.04)}
+.wide-tile .wt-tx{position:relative;margin-top:auto;padding:40px 20px 14px;width:100%;background:linear-gradient(transparent,rgba(30,22,12,.58));color:#fbf3e4}
+.wide-tile .wt-tx b{font:500 24px var(--serif);margin:0;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.wide-tile .wt-tx small{color:#efe3cc;font:italic 500 15px var(--serif);display:block;margin-top:2px}
+
+/* ───── giardino di sabbia (schermo intero) ───── */
+body.zen-open{overflow:hidden}
+.zen{position:fixed;inset:0;z-index:420;background:var(--grain),linear-gradient(180deg,#6b4e35,#523a27);padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));display:flex;animation:zenin .9s cubic-bezier(.2,.8,.2,1);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+.zen.closing{animation:zenout .38s forwards}
+@keyframes zenin{from{opacity:0;transform:scale(1.03)}}
+@keyframes zenout{to{opacity:0;transform:scale(.985)}}
+.zen-sand{position:relative;flex:1;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #3c2a1b,0 0 0 5px #8a6a4b,0 14px 40px rgba(0,0,0,.45)}
+.zen-gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;animation:zenfade 1.6s ease-out}
+@keyframes zenfade{from{filter:brightness(.2) blur(6px)}}
+.zen-edge{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(60,40,20,.35),inset 0 6px 14px rgba(60,40,20,.35),inset 0 -3px 10px rgba(60,40,20,.25)}
+.zen-x{position:absolute;top:max(22px,calc(env(safe-area-inset-top) + 10px));left:22px;z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:rgba(40,28,16,.38);color:#fbf3e4;font-size:18px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.zen-cap{position:absolute;left:0;right:0;top:11%;text-align:center;pointer-events:none;color:#4a3a28;transition:opacity 1.6s,transform 1.6s;z-index:2}
+.zen-cap b{display:block;font:500 clamp(26px,6vw,40px) var(--serif);letter-spacing:.01em;text-shadow:0 1px 0 rgba(255,250,240,.6),0 0 22px rgba(255,248,230,.9)}
+.zen-cap span{font:italic 500 clamp(15px,3.6vw,19px) var(--serif);opacity:.8;text-shadow:0 0 14px rgba(255,248,230,.9)}
+.zen[data-luce=luna] .zen-cap{color:#e7ecf5}.zen[data-luce=luna] .zen-cap b,.zen[data-luce=luna] .zen-cap span{text-shadow:0 0 18px rgba(20,30,60,.9)}
+.zen-cap.fade{opacity:0;transform:translateY(-10px)}
+.zen-bar{position:absolute;left:50%;bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));translate:-50% 0;z-index:3;display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:999px;max-width:calc(100vw - 32px);box-shadow:inset 0 2px 0 rgba(255,235,200,.22),inset 0 -3px 0 rgba(40,25,10,.28),0 12px 30px rgba(30,18,8,.45)}
+.zen-bar button{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:transparent;color:#f3e6cd;display:grid;place-items:center;transition:background .2s,transform .2s,color .2s}
+.zen-bar button svg{width:26px;height:26px}
+.zen-bar button:active{transform:scale(.92)}
+.zen-bar button.on{background:rgba(255,240,210,.16);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,240,210,.35)}
+.zen-sep{width:1px;height:26px;background:rgba(255,240,210,.25);margin:0 4px;flex:none}
+.zen-leaf{position:absolute;top:-30px;width:18px;height:18px;z-index:2;pointer-events:none;opacity:.9;animation:zenfall var(--d,16s) linear forwards;filter:drop-shadow(0 6px 4px rgba(40,30,10,.25))}
+.zen-leaf svg{width:100%;height:100%}
+@keyframes zenfall{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(calc(var(--dx)*.3),28vh) rotate(calc(var(--r)*.3))}50%{transform:translate(calc(var(--dx)*.45),52vh) rotate(calc(var(--r)*.55))}100%{transform:translate(var(--dx),108vh) rotate(var(--r));opacity:.6}}
+@media(max-width:860px){
+  .zen{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+  .zen-x{left:16px;width:40px;height:40px}
+  .zen-bar{gap:0;padding:4px 5px}
+  .zen-bar button{width:40px;height:40px}.zen-bar button svg{width:23px;height:23px}
+  .zen-sep{margin:0 2px}
+  .mese-wrap{grid-template-columns:1fr;gap:12px}
+  .month-card{padding:8px 6px}
+  .mgrid2{gap:3px}
+  .mwd{font-size:10px;letter-spacing:.02em}
+  .mc{min-height:54px;padding:4px 2px 7px;border-radius:10px;align-items:center;gap:2px}
+  .mc:hover{transform:none}
+  .mn{font-size:14px;min-width:24px;height:24px;align-self:center}
+  .mchips{display:none}
+  .mdots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:100%}
+  .mdots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+  .mdots i.done{opacity:.3}
+  .mflag{top:2px;right:3px;font-size:9px}
+  .tile.wide-tile{min-height:120px}
+  .wide-tile .wt-tx b{font-size:21px}
+}
+@media(max-width:360px){.zen-bar button{width:36px;height:36px}.zen-bar button svg{width:21px;height:21px}}
 @media(max-width:860px){
   .grid2,.grid-tl{grid-template-columns:1fr}
   .t-desk,.hide-m,#capture [data-act=cap-full]{display:none!important}
@@ -534,6 +619,7 @@ img.art-img[src$="bonsai-4.webp"]{border-radius:18px;box-shadow:0 6px 16px rgba(
 <script src="arte.js"></script>
 <script src="app.js"></script>
 <script src="ricompense.js"></script>
+<script src="sabbia.js"></script>
 <script src="ponte.js"></script>
 </body>
 </html>

@@ -9,6 +9,8 @@ FILE
 - arte.js ............ disegni: Kō, icone, bonsai, bambù, lanterna
 - app.js ............. logica: impegni, viste, organizzatore, consigli, coach Gemini
 - ricompense.js ...... ensō, foglie, campana, giardino che cresce, focus con timer
+- sabbia.js .......... giardino di sabbia zen: si traccia con il dito (sabbia in rilievo con WebGL,
+                       pietre col muschio, tre luci, suoni); img/sabbia.webp è una sua fotografia
 - ponte.js ........... collegamento con Google Calendar e salvataggio su Google Drive
 - ponte-apps-script.gs  codice del "ponte" da incollare su script.google.com
                         (più comodo: Impostazioni ⚙ → "Copia il codice del ponte", ha già la tua chiave)

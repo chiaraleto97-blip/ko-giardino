@@ -426,9 +426,9 @@ Rispondi SOLO con JSON: {"proposte":[{"id":"...","data":"YYYY-MM-DD","ora":"HH:M
 
 /* ───────── interfaccia: generale ───────── */
 const main = $('#main');
-const NAV = [['oggi', 'foglia', 'Oggi'], ['settimana', 'sassi', 'Settimana'], ['anno', 'montagna', 'Anno'], ['sparsi', 'gru', 'Sparsi'], ['crescita', 'libro', 'Riflessioni'], ['coach', 'goccia', 'Coach']];
+const NAV = [['oggi', 'foglia', 'Oggi'], ['settimana', 'sassi', 'Settimana'], ['mese', 'enso', 'Mese'], ['anno', 'montagna', 'Anno'], ['sparsi', 'gru', 'Sparsi'], ['crescita', 'libro', 'Riflessioni']];
 function renderNav() {
-  const n = sparsi().length, cur = UI.view.split(':')[0];
+  const n = sparsi().length, cur = UI.view === 'coach' ? 'crescita' : UI.view.split(':')[0];
   $('#nav').innerHTML = NAV.map(([v, i, l]) => `<button data-view="${v}" class="${cur === v ? 'on' : ''}">${icon(i)}<span>${l}</span>${v === 'sparsi' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('');
 }
 const VIEWS = {};
@@ -439,6 +439,7 @@ function go(view, push = true) {
 }
 /* il tasto «indietro» del telefono torna alla pagina precedente dell'app */
 window.addEventListener('popstate', e => {
+  if (typeof ZEN !== 'undefined' && ZEN) { closeZen(true); return; }
   if (!$('#modal').classList.contains('hidden')) closeModal();
   if (typeof FOCUS !== 'undefined' && FOCUS) closeFocus();
   UI.view = e.state?.v || 'oggi'; render(); window.scrollTo({ top: 0 });
@@ -638,6 +639,7 @@ VIEWS.oggi = function () {
     ${tileHTML('oggi:linea', pic('icona-sassi'), 'Linea del tempo', 'trascina e sposta')}
     ${tileHTML('sparsi', pic('ko-gru'), 'Sparsi', sp.length ? `${sp.length} da pianificare` : 'mente libera')}
     ${tileHTML('', pic('ko-medita'), 'Concentrazione', 'un respiro, poi via', 'focus-free')}
+    ${SABBIA_TILE()}
   </div>`;
 };
 VIEWS['oggi:giornata'] = function () {
@@ -699,6 +701,49 @@ function balRow(c, m, editable) {
     ${editable ? `<span><input type="number" min="0" step="0.5" value="${c.target || 0}" data-cat-target="${c.id}" title="Obiettivo ore a settimana"> h</span>` : `<span class="muted">${fmtDur(m)}</span>`}</div>`;
 }
 
+/* ───────── vista MESE ───────── */
+const SABBIA_TILE = (sub = 'traccia con il dito, respira') => `<button class="tile wide-tile" data-act="sand"><span class="wt-img" style="background-image:url('${ART_IMG.sabbia || ART_IMG['scena-giardino']}')"></span><span class="wt-tx"><b>Giardino di sabbia</b><small>${sub}</small></span></button>`;
+VIEWS.mese = function () {
+  const t0 = today(), m0 = UI.month || t0.slice(0, 7), [y, m] = m0.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), off = (first.getDay() + 6) % 7, nd = new Date(y, m, 0).getDate();
+  const sel = UI.mdate && UI.mdate.startsWith(m0) ? UI.mdate : (t0.startsWith(m0) ? t0 : iso(first));
+  const max = S.settings.maxHours * 60, dl = {};
+  S.tasks.forEach(t => { if (t.deadline && !t.done && t.deadline.startsWith(m0)) (dl[t.deadline] = dl[t.deadline] || []).push(t); });
+  let cells = '', tot = 0, tmin = 0, fatti = 0;
+  for (let i = 0; i < off; i++) cells += '<div class="mc out" aria-hidden="true"></div>';
+  for (let d = 1; d <= nd; d++) {
+    const ds = iso(new Date(y, m - 1, d)), it = itemsOn(ds), mins = it.reduce((a, o) => a + (o.t.dur || 0), 0), wd = new Date(y, m - 1, d).getDay();
+    tot += it.length; tmin += mins; fatti += it.filter(o => o.done).length;
+    const chips = it.slice(0, 3).map(o => `<span class="mchip ${o.done ? 'done' : ''}" style="--c:${catOf(o.t.type).color}">${o.t.start ? `<i>${o.t.start}</i> ` : ''}${esc(o.t.title)}</span>`).join('') + (it.length > 3 ? `<span class="mmore">+${it.length - 3}</span>` : '');
+    const dots = it.slice(0, 6).map(o => `<i class="${o.done ? 'done' : ''}" style="--c:${catOf(o.t.type).color}"></i>`).join('');
+    cells += `<button class="mc ${ds === t0 ? 'today' : ''} ${ds === sel ? 'sel' : ''} ${wd === 0 || wd === 6 ? 'we' : ''} ${ds < t0 ? 'past' : ''}" data-act="mpick" data-ds="${ds}" data-dropdate="${ds}" title="${fmtLong(ds)}: ${it.length} impegni${mins ? ', ' + fmtDur(mins) : ''}">
+      <span class="mn">${d}</span>${dl[ds] ? `<span class="mflag" title="Scadenze: ${esc(dl[ds].map(t => t.title).join(', '))}">⚑</span>` : ''}
+      <span class="mchips">${chips}</span><span class="mdots">${dots}</span>${mins ? `<span class="mload" style="--p:${Math.min(100, mins / max * 100).toFixed(0)}%;--lc:${mins > max ? 'var(--rust)' : 'var(--accent)'}"></span>` : ''}</button>`;
+  }
+  const rest = (7 - (off + nd) % 7) % 7;
+  for (let i = 0; i < rest; i++) cells += '<div class="mc out" aria-hidden="true"></div>';
+  const selItems = itemsOn(sel), sp = sparsi().sort(spSort);
+  const prev = iso(new Date(y, m - 2, 1)).slice(0, 7), next = iso(new Date(y, m, 1)).slice(0, 7);
+  main.innerHTML = `
+  ${heroHTML({
+    art: pic('scena-giardino'), cls: 'wide hero-mese', title: `<span style="text-transform:capitalize">${MM[m - 1]}</span> ${y}`,
+    sub: tot ? `${tot} impegn${tot === 1 ? 'o' : 'i'} · ${fmtDur(tmin)}${fatti ? ` · ${fatti} fatti` : ''}` : 'un mese tutto da scrivere',
+    acts: `<button class="btn sm" data-act="month-go" data-m="${prev}" aria-label="Mese precedente">‹</button>${m0 !== t0.slice(0, 7) ? '<button class="btn sm" data-act="month-go" data-m="">Oggi</button>' : ''}<button class="btn sm" data-act="month-go" data-m="${next}" aria-label="Mese successivo">›</button>`
+  })}
+  <div class="mese-wrap">
+    <div class="card month-card">
+      <div class="mgrid2">${['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map(x => `<div class="mwd">${x}</div>`).join('')}${cells}</div>
+    </div>
+    <div class="stack">
+      <div class="card mday-card"><h3>${icon(catIcon(selItems[0]?.t.type || 'crescita'))}<span style="text-transform:capitalize">${fmtShort(sel)}</span><span class="sp"></span><button class="btn sm" data-act="goto-day" data-ds="${sel}">Apri</button><button class="btn sm" data-act="new" data-ds="${sel}" aria-label="Nuovo impegno">＋</button></h3>
+        ${selItems.length ? selItems.map(o => rowHTML(o, { noFocus: true })).join('') : `<div class="empty-art small-art">${pic('ko-dorme')}<div>Giornata libera</div></div>`}
+        ${(dl[sel] || []).map(t => `<div class="mdl" data-open="${t.id}">⚑ scade: <b>${esc(t.title)}</b></div>`).join('')}</div>
+      ${sp.length ? `<div class="card side"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span></h3><div class="small muted" style="margin:-6px 0 8px">trascinali su un giorno</div>
+        <div class="dropsp" data-dropsparsi="1">${sp.slice(0, 6).map(t => spItemHTML(t, true)).join('')}${sp.length > 6 ? `<div class="small muted">…e altri ${sp.length - 6}</div>` : ''}</div></div>` : ''}
+    </div>
+  </div>`;
+};
+
 /* ───────── vista ANNO ───────── */
 VIEWS.anno = function () {
   const y = UI.year, t0 = today(), max = S.settings.maxHours * 60;
@@ -711,7 +756,7 @@ VIEWS.anno = function () {
       const pct = mins ? Math.min(85, 12 + mins / max * 73) : 0, wd = new Date(y, m, d).getDay();
       cells += `<div class="mday ${ds === t0 ? 'today' : ''} ${it.some(o => o.t.prio === 1 && !o.done) ? 'hp' : ''} ${wd === 0 || wd === 6 ? 'we' : ''}" data-act="goto-day" data-ds="${ds}" style="${pct ? `background:color-mix(in srgb,var(--accent) ${pct}%,var(--card));${pct > 45 ? 'color:var(--accent-ink);' : ''}` : ''}" title="${fmtLong(ds)}: ${it.length} impegni${mins ? ', ' + fmtDur(mins) : ''}">${d}</div>`;
     }
-    months += `<div class="month"><h4>${MM[m]} <span>${mc ? `${mc} imp. · ${fmtDur(mt)}` : ''}</span></h4><div class="mgrid">${cells}</div></div>`;
+    months += `<div class="month"><h4 data-act="month-go" data-m="${y}-${pad(m + 1)}" style="cursor:pointer" title="Apri il mese">${MM[m]} <span>${mc ? `${mc} imp. · ${fmtDur(mt)}` : ''}</span></h4><div class="mgrid">${cells}</div></div>`;
   }
   const goals = S.goals.filter(g => (g.year || y) === y);
   const avg = goals.length ? Math.round(goals.reduce((a, g) => a + (g.progress || 0), 0) / goals.length) : 0;
@@ -782,6 +827,7 @@ VIEWS.crescita = function () {
   main.innerHTML = `
   ${heroHTML({ art: pic('ko-annaffia'), title: 'Riflessioni', sub: 'il tuo giardino interiore' })}
   <div class="tiles big">
+    ${SABBIA_TILE('il rastrello, la sabbia, il silenzio')}
     ${tileHTML('crescita:giardino', bonsai(g.bonsai), 'Il giardino', `${g.total} compiti fatti`)}
     ${tileHTML('crescita:diario', pic('ko-legge'), 'Diario', j ? 'scritto oggi ✓' : 'due minuti, stasera')}
     ${tileHTML('crescita:abitudini', pic('icona-goccia'), 'Abitudini', S.habits.length ? `${hOggi} di ${S.habits.length} oggi` : 'piccole e costanti')}
@@ -852,6 +898,7 @@ function listItems(text) {
 VIEWS.coach = function () {
   const has = !!S.settings.apiKey;
   main.innerHTML = `
+  ${backHTML('crescita', 'Riflessioni')}
   ${heroHTML({ art: pic('ko-origami'), title: 'Coach', sub: 'Kō ti ascolta · con Gemini', acts: `${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings">Impostazioni IA</button>` })}
   ${has ? '' : `<div class="card onboard" style="margin-bottom:14px"><h3>Collega Gemini (gratis)</h3>
     <ol style="margin:4px 0 10px;padding-left:20px"><li>Vai su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con il tuo account Google.</li><li>Premi <b>Create API key</b> (il livello gratuito basta).</li><li>Incolla la chiave in <b>Impostazioni ⚙️ → Gemini</b>.</li></ol>
@@ -1197,6 +1244,9 @@ function act(name, el, e) {
     case 'week-today': UI.week = mondayOf(t0); render(); break;
     case 'year-prev': UI.year--; render(); break;
     case 'year-next': UI.year++; render(); break;
+    case 'month-go': UI.month = el.dataset.m || t0.slice(0, 7); UI.mdate = null; if (UI.view === 'mese') render(); else go('mese'); break;
+    case 'mpick': UI.mdate = el.dataset.ds; render(); if (innerWidth < 861) setTimeout(() => $('.mday-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); break;
+    case 'sand': openZen(); break;
     case 'goto-day': UI.date = el.dataset.ds || t0; UI.week = mondayOf(UI.date); go('oggi'); break;
     case 'goto-sparsi': go('sparsi'); break;
     case 'goto-anno': go('anno'); break;
