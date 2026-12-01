@@ -471,6 +471,7 @@ function riceviCondivisione() {
 document.body.insertAdjacentHTML('afterbegin', ART_DEFS);
 applyTheme();
 history.replaceState({ v: UI.view }, '', location.pathname + location.search);
+{ const n = S.tasks.length; dedupeGcal(); if (S.tasks.length !== n) save(); }   // toglie subito i doppioni già salvati, senza aspettare i calendari
 render(); showInstallBtn();
 probeArt(() => { if (Object.keys(ART_IMG).length) render(); });
 riceviCondivisione();
