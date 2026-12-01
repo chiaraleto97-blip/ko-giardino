@@ -1,11 +1,11 @@
-// Kō – ponte personale (Google Calendar + salvataggio su Drive + promemoria) · versione 2
+// Kō – ponte personale (Google Calendar + salvataggio su Drive + promemoria) · versione 3
 // Incolla tutto in un progetto su script.google.com, poi Esegui il deployment come "App web".
 // Per aggiornare un ponte che c'è già: incolla al posto del vecchio codice, Salva, poi
 // Esegui il deployment → Gestisci deployment → ✏ → Versione: «Nuova versione» → Esegui il deployment (l'indirizzo resta lo stesso).
 const CHIAVE = 'INCOLLA-QUI-LA-CHIAVE-CHE-VEDI-NELL-APP';          // la stessa chiave che vedi nell'app Kō: non condividerla
 const FILE_DATI = 'Kō - dati.json'; // il file che conterrà i tuoi dati, nella radice del tuo Drive
 const CAL_KO = 'Kō';                // calendario dei promemoria (lo crea il ponte se serve)
-const VERSIONE_PONTE = 2;
+const VERSIONE_PONTE = 3;
 
 function doPost(e) {
   let p = {};
@@ -13,7 +13,7 @@ function doPost(e) {
   if (p.k !== CHIAVE) return out_({ ok: false, errore: 'Chiave non valida' });
   try {
     if (p.azione === 'ping') return out_({ ok: true, ora: new Date().toISOString(), versione: VERSIONE_PONTE });
-    if (p.azione === 'eventi') return out_(Object.assign({ ok: true, versione: VERSIONE_PONTE }, eventi_(p.da, p.a, p.escludi || [])));
+    if (p.azione === 'eventi') return out_(Object.assign({ ok: true, versione: VERSIONE_PONTE }, eventi_(p.da, p.a, p.escludi || [], p.aggiungi || [])));
     if (p.azione === 'carica') return out_({ ok: true, dati: carica_(), versione: VERSIONE_PONTE });
     if (p.azione === 'salva') { salva_(p.dati); return out_({ ok: true, salvato: new Date().toISOString() }); }
     if (p.azione === 'salvaSe') return out_(salvaSe_(p.dati, p.atteso));
@@ -23,11 +23,16 @@ function doPost(e) {
 }
 function doGet() { return out_({ ok: true, messaggio: 'Ponte di Kō attivo.', versione: VERSIONE_PONTE }); }
 
-/* calendari: legge gli eventi solo di quelli non esclusi (molto più veloce) */
-function eventi_(da, a, escludi) {
-  const inizio = new Date(da + 'T00:00:00'), fine = new Date(a + 'T23:59:59'), no = {};
+/* calendari: tutti quelli dell'elenco (anche nascosti) + quelli aggiunti per indirizzo; legge gli eventi solo dei non esclusi */
+function eventi_(da, a, escludi, aggiungi) {
+  const inizio = new Date(da + 'T00:00:00'), fine = new Date(a + 'T23:59:59'), no = {}, ci = {};
   escludi.forEach(function (id) { no[id] = true; });
-  const cals = CalendarApp.getAllCalendars().filter(function (c) { return !c.isHidden() && c.getName() !== CAL_KO; });
+  const cals = CalendarApp.getAllCalendars().filter(function (c) { return c.getName() !== CAL_KO; });
+  cals.forEach(function (c) { ci[c.getId().toLowerCase()] = true; });
+  aggiungi.forEach(function (id) {
+    id = String(id || '').trim(); if (!id || ci[id.toLowerCase()]) return;
+    try { const c = CalendarApp.getCalendarById(id); if (c) { cals.push(c); ci[id.toLowerCase()] = true; } } catch (x) {}
+  });
   const calendari = [], eventi = [];
   cals.forEach(function (c) {
     const tz = c.getTimeZone() || Session.getScriptTimeZone();

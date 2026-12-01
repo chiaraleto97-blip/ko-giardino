@@ -5,7 +5,7 @@
    Nessun dato passa da altri server: solo il tuo browser e il tuo account Google. */
 'use strict';
 
-const PONTE_ULTIMO = 2; // versione del codice in ponte-apps-script.gs
+const PONTE_ULTIMO = 3; // versione del codice in ponte-apps-script.gs
 async function codicePonte(key) {
   const r = await fetch('ponte-apps-script.gs', { cache: 'no-cache' });
   return (await r.text()).replace('INCOLLA-QUI-LA-CHIAVE-CHE-VEDI-NELL-APP', key);
@@ -65,7 +65,7 @@ function dedupeGcal() {
 const CAL_SCELTI = new Set(['kt9te9lolh', '1933wfd6hd7', '27mj5gdsxhx']);
 const CAL_REGOLA = 3;                                   // alzare per riapplicare la scelta una volta su tutti i dispositivi
 const calScelto = id => CAL_SCELTI.has(hashStr(String(id || '').trim().toLowerCase()));
-const calMio = c => calScelto(c.id) || calScelto(c.nome);   // anche per nome: il calendario principale si chiama come l'indirizzo
+const calMio = c => calScelto(c.id) || calScelto(c.nome) || (S.settings.calExtra || []).includes(String(c.id || '').toLowerCase());   // anche per nome: il calendario principale si chiama come l'indirizzo
 const isClassroomId = id => /classroom/i.test(String(id || ''));
 const calClassroom = c => isClassroomId(c.id || c.cal);
 function regolaCalendari(cals) {
@@ -87,7 +87,8 @@ async function syncCalendar(manual = false) {
   if (!list.length || STATO.busy) return;
   STATO.busy = true; refreshPonteStatus();
   const from = addDays(today(), -14), to = addDays(today(), 90), escludi = Object.keys(S.gOff || {});
-  const res = await Promise.allSettled(list.map(p => ponte('eventi', { da: from, a: to, escludi }, p)));
+  const aggiungi = S.settings.calExtra || [];
+  const res = await Promise.allSettled(list.map(p => ponte('eventi', { da: from, a: to, escludi, aggiungi }, p)));
   const okP = [], evs = [], cals = [], errs = [];
   res.forEach((r, i) => {
     const p = list[i];
@@ -354,7 +355,7 @@ function ponteSettingsHTML() {
     <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700" class="small">Come si crea un ponte</summary>
       <ol class="small" style="padding-left:20px;line-height:1.7"><li>📋 copia il codice (ha già la chiave)</li><li><a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> con l’account giusto → incolla → salva</li><li>Esegui il deployment → App web · Esegui come: Me · Accesso: Chiunque → autorizza</li><li>Incolla qui l’URL …/exec</li></ol></details>
     ${(() => { const mia = cals.some(calMio), tieni = c => calMio(c) || !off[c.id], principali = mia ? cals.filter(tieni) : cals, altri = mia ? cals.filter(c => !tieni(c)) : [], riga = c => `<div class="cal-row"><label><input type="checkbox" data-gon="${esc(c.id)}" ${off[c.id] ? '' : 'checked'}> <span class="dot" style="--c:${esc(c.colore || '#999')}"></span> ${esc(c.nome)} <span class="muted small">${esc(c.acc || '')}</span></label><select data-gmap="${esc(c.id)}"><option value="">tipologia: dal titolo</option>${S.cats.map(k => `<option value="${k.id}" ${(S.gMap || {})[c.id] === k.id ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></div>`;
-      return (cals.length ? `<div class="sub">Calendari da importare</div><div class="cal-list">${principali.map(riga).join('')}</div>` : '') +
+      return `<div class="sub">Calendari da importare</div><div class="quick" style="margin-bottom:6px"><input type="text" id="pCalAdd" placeholder="Aggiungi un calendario: indirizzo, es. calendario@scuola.it" style="flex:1;min-width:220px"><button type="button" class="btn sm" id="pCalAddGo">＋ Aggiungi</button></div>${(S.settings.calExtra || []).length ? `<div class="small muted" style="margin-bottom:6px">Aggiunti per indirizzo: ${(S.settings.calExtra || []).map(x => `<span class="chip">${esc(x)} <button type="button" class="btn sm ghost" data-caldel="${esc(x)}" title="Togli">✕</button></span>`).join(' ')}</div>` : ''}` + (cals.length ? `<div class="cal-list">${principali.map(riga).join('')}</div>` : '') +
         (altri.length ? `<details class="small" style="margin-top:6px"><summary style="cursor:pointer">Altri calendari (${altri.length}), non importati: spunta quello che vuoi e premi Salva</summary><div class="cal-list">${altri.map(riga).join('')}</div></details>` : '') +
         (cals.length ? '<div class="small muted">Meno calendari scegli, più veloce è l’aggiornamento.</div>' : ''); })()}
     <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px">Se non riconosco la tipologia: <select id="pDef">${S.cats.map(c => `<option value="${c.id}" ${(S.settings.gDefault || 'altro') === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
@@ -378,6 +379,15 @@ function wirePonteSettings(sh) {
     }
   });
   sh.querySelector('#pSync').onclick = () => { readPonti(sh); syncAll(true); };
+  const calAdd = () => {
+    const v = sh.querySelector('#pCalAdd').value.trim().toLowerCase(); if (!v) return;
+    if (!/^[^\s@]+@[^\s@]+$/.test(v)) { toast('⚠ Scrivi l’indirizzo del calendario, es. calendario@scuola.it'); return; }
+    S.settings.calExtra = [...new Set([...(S.settings.calExtra || []), v])]; delete (S.gOff || {})[v]; save();
+    toast('Calendario aggiunto: lo leggo alla prossima sincronizzazione'); readPonti(sh); closeModal(); syncAll(true);
+  };
+  sh.querySelector('#pCalAddGo').onclick = calAdd;
+  sh.querySelector('#pCalAdd').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calAdd(); } });
+  sh.addEventListener('click', e => { const b = e.target.closest('[data-caldel]'); if (!b) return; S.settings.calExtra = (S.settings.calExtra || []).filter(x => x !== b.dataset.caldel); (S.gOff = S.gOff || {})[b.dataset.caldel] = true; save(); b.closest('.chip').remove(); });
   sh.querySelector('#pPasteGo').onclick = () => { if (collegaDaTesto(sh.querySelector('#pPaste').value)) closeModal(); };
   sh.querySelector('#pRemGo').onclick = () => { readPonti(sh); S.settings.remindOn = true; sh.querySelector('#pRemOn').checked = true; S.settings.remind = +sh.querySelector('#pRemMin').value; inviaPromemoria(true); };
   sh.querySelector('#pLink')?.addEventListener('click', async () => {
