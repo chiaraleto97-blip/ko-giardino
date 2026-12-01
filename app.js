@@ -624,14 +624,15 @@ function spScore(t) { let sc = (4 - t.prio) * 10; if (t.deadline) sc += Math.max
 const spSort = (a, b) => spScore(b) - spScore(a) || a.created - b.created;
 
 /* ───────── vista SETTIMANA ───────── */
-VIEWS.settimana = function () {
+/* griglia oraria della settimana (trascina e sposta) e tempo per tipologia: sottopagina «Ore e orari»; la settimana vera è in settimana.js */
+VIEWS['settimana:griglia'] = function () {
   const w = UI.week, dates = range(0, 7).map(i => addDays(w, i)), end = dates[6], t0 = today();
   const sp = sparsi().sort(spSort), mins = minutesByCat(dates), tot = Object.values(mins).reduce((a, b) => a + b, 0);
   const a = parseD(w), b = parseD(end);
   const title = a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MM[b.getMonth()]} ${b.getFullYear()}` : `${a.getDate()} ${MMs[a.getMonth()]} – ${b.getDate()} ${MMs[b.getMonth()]} ${b.getFullYear()}`;
-  main.innerHTML = `
+  main.innerHTML = `${backHTML('settimana', 'Settimana')}
   ${heroHTML({
-    art: pic('scena-percorso'), cls: 'wide hero-banner', title: 'Settimana', sub: title,
+    art: pic('scena-percorso'), cls: 'wide hero-banner', title: 'Ore e orari', sub: title,
     acts: `<button class="btn sm" data-act="week-prev">‹</button>${w !== mondayOf(t0) ? '<button class="btn sm" data-act="week-today">Questa</button>' : ''}<button class="btn sm" data-act="week-next">›</button><button class="btn pri" data-act="organize" data-scope="week">✨ Organizza</button>`
   })}
   <div class="grid-wk">
@@ -1194,6 +1195,7 @@ function act(name, el, e) {
     case 'week-prev': UI.week = addDays(UI.week, -7); render(); break;
     case 'week-next': UI.week = addDays(UI.week, 7); render(); break;
     case 'week-today': UI.week = mondayOf(t0); render(); break;
+    case 'week-day': UI.date = el.dataset.ds; UI.week = mondayOf(UI.date); UI.pieSel = null; go('oggi:giornata'); break;
     case 'year-prev': UI.year--; render(); break;
     case 'year-next': UI.year++; render(); break;
     case 'month-go': UI.month = el.dataset.m || t0.slice(0, 7); UI.mdate = null; if (UI.view === 'mese') render(); else go('mese'); break;

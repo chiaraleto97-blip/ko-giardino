@@ -705,6 +705,37 @@ html[data-theme=notte] .pq-ico-bg{fill:rgba(40,35,30,.85)}
 html[data-theme=notte] .add-ch button.on{background:#2f3a28}
 html[data-theme=notte] .add-sum .chip.on{background:#3b3121}
 @media (max-width:520px){.addpg h2{font-size:28px}.add-ch.tipi,.add-ch.tre{grid-template-columns:repeat(2,1fr)}.add-art{height:min(26vh,200px)}}
+/* ───── settimana: sentiero di pietre ───── */
+.sett-head h2 small{font:italic 500 16px var(--serif)}
+.sent{position:relative;height:var(--hm);margin:8px auto 14px;max-width:560px}
+.sent-via{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.sent-via .v1{fill:none;stroke:#c9bba0;stroke-width:16;stroke-linecap:round;opacity:.35;vector-effect:non-scaling-stroke}
+.sent-via .v2{fill:none;stroke:#a8977a;stroke-width:2;stroke-dasharray:2 9;stroke-linecap:round;opacity:.6;vector-effect:non-scaling-stroke}
+.sent-via.desk{display:none}
+.sasso-g{position:absolute;left:var(--xm);top:var(--ym);width:108px;height:100px;transform:translate(-50%,-50%);border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;color:var(--ink);transition:transform .3s cubic-bezier(.2,.8,.2,1);animation:rise .5s both}
+.sasso-g:nth-of-type(2){animation-delay:.04s}.sasso-g:nth-of-type(3){animation-delay:.08s}.sasso-g:nth-of-type(4){animation-delay:.12s}.sasso-g:nth-of-type(5){animation-delay:.16s}.sasso-g:nth-of-type(6){animation-delay:.2s}.sasso-g:nth-of-type(7){animation-delay:.24s}
+.sasso-g:hover{transform:translate(-50%,-53%) scale(1.04)}
+.sasso-g:active{transform:translate(-50%,-50%) scale(.97)}
+.sa-anello{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sa-base{stroke:rgba(58,56,51,.09);stroke-width:5}
+.sa-ev{fill:none;stroke-width:7;stroke-linecap:round;opacity:.95}.sa-ev.f{opacity:.38}
+.sa-pietra{position:absolute;inset:11px 9px;border-radius:52% 48% 46% 54%/56% 50% 50% 44%;background:radial-gradient(90% 110% at 35% 25%,#fbf8f1,#d9d0c0 78%);box-shadow:inset 0 2px 1px #fff,inset 0 -4px 7px rgba(158,145,122,.25),0 6px 10px rgba(70,55,35,.22)}
+.sasso-g.dx .sa-pietra{border-radius:46% 54% 52% 48%/50% 44% 56% 50%}
+.sa-tx{position:relative;line-height:1;text-align:center}.sa-tx small{display:block;font:800 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.sa-tx b{font:500 31px var(--serif)}
+.sa-nota{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font:italic 15px var(--serif);color:var(--muted)}
+.sasso-g.sx .sa-nota{left:calc(100% + 8px)}.sasso-g.dx .sa-nota{right:calc(100% + 8px)}
+.sasso-g.oggi .sa-pietra{background:radial-gradient(90% 110% at 35% 25%,#fdf6e2,#e8d3a3 78%);box-shadow:inset 0 2px 1px #fff,0 0 0 6px rgba(243,220,160,.35),0 0 26px 6px rgba(240,195,90,.35)}
+.sasso-g.oggi .sa-nota{color:var(--moss);font-weight:600}
+.sa-ko{position:absolute;width:54px;top:-40px;left:50%;transform:translateX(-50%);pointer-events:none}.sa-ko img,.sa-ko svg{width:100%;height:auto}
+.sasso-g.passato .sa-pietra{filter:saturate(.6) brightness(.97)}.sasso-g.passato .sa-tx{opacity:.7}
+.sasso-g.vuoto .sa-pietra{opacity:.82}
+.sett-tiles{grid-template-columns:1fr 1fr;max-width:560px;margin:10px auto}
+html[data-theme=notte] .sa-pietra{background:radial-gradient(90% 110% at 35% 25%,#5a544b,#35302a 78%);box-shadow:inset 0 2px 1px rgba(255,255,255,.12),0 6px 10px rgba(0,0,0,.4)}
+html[data-theme=notte] .sasso-g.oggi .sa-pietra{background:radial-gradient(90% 110% at 35% 25%,#8a7550,#4a3d27 78%);box-shadow:0 0 26px 6px rgba(240,195,90,.25)}
+html[data-theme=notte] .sa-base{stroke:rgba(230,218,194,.12)}
+html[data-theme=notte] .sent-via .v1{stroke:#6b5f4c}
+@media (min-width:900px){.sent{height:var(--hd);max-width:none}.sent-via.mob{display:none}.sent-via.desk{display:block}
+  .sasso-g{left:var(--xd);top:var(--yd);width:124px;height:116px}.sasso-g .sa-nota{left:50%!important;right:auto!important;top:calc(100% + 6px);transform:translateX(-50%)}.sett-tiles{max-width:640px}}
 /* ═════════ Stile «carta e inchiostro» (scelto dall'utente) ═════════
    riquadri = fogli di carta di riso dai bordi strappati; pulsante principale = pennellata d'inchiostro;
    spunte = cerchio a pennello; priorità = timbro hanko; campi = riga tracciata a pennello */
@@ -775,6 +806,7 @@ html body .seg-tog button.on{background:var(--macchia) center/100% 100% no-repea
 <script src="app.js"></script>
 <script src="aggiungi.js"></script>
 <script src="giornata.js"></script>
+<script src="settimana.js"></script>
 <script src="ricompense.js"></script>
 <script src="sabbia.js"></script>
 <script src="config.js"></script>
