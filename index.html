@@ -479,6 +479,14 @@ html[data-theme=notte] .celebrate{background:radial-gradient(circle,rgba(90,70,3
 img.art-img[src*="bambu-"],img.art-img[src$="bonsai-4.webp"]{border-radius:18px;box-shadow:0 6px 16px rgba(90,70,40,.18);filter:none!important}
 .crane-ghost img,.crane-ghost svg{width:120px;max-width:70%;margin:0 auto;opacity:.35;filter:grayscale(.4)}
 
+/* ───── accedi con Google ───── */
+.g-box{background:var(--washi),var(--tile);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:6px 0}
+.btn.g-btn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#3c4043;border-color:#dadce0;font-weight:700}
+.btn.g-btn .g-logo,.g-acc b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);color:#fff;font:800 12px var(--sans)}
+.ponte-row.g-row{grid-template-columns:1fr auto}
+.g-acc{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html[data-theme=notte] .btn.g-btn{background:#f1f3f4}
+
 /* ───── vista MESE ───── */
 .mese-wrap{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:16px;align-items:start;margin-bottom:16px}
 .month-card{padding:14px}
@@ -625,6 +633,8 @@ body.zen-open{overflow:hidden}
 <script src="app.js"></script>
 <script src="ricompense.js"></script>
 <script src="sabbia.js"></script>
+<script src="config.js"></script>
+<script src="google.js"></script>
 <script src="ponte.js"></script>
 </body>
 </html>

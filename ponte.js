@@ -24,7 +24,7 @@ let PONTE = (() => {
   return p;
 })();
 const savePonte = () => localStorage.setItem(PKEY, JSON.stringify(PONTE));
-const pontiOk = () => PONTE.ponti.filter(p => p.url && p.key);
+const pontiOk = () => PONTE.ponti.filter(p => p.tipo === 'google' || (p.url && p.key));
 const ponteOn = () => pontiOk().length > 0;
 const driveP = () => pontiOk().find(p => p.drive);
 const STATO = { cal: '', drive: '', prom: '', busy: false };
@@ -32,6 +32,7 @@ const hhmm = () => toHM(nowMin());
 
 async function ponte(azione, extra = {}, p = driveP() || pontiOk()[0], keep = false) {
   if (!p) throw new Error('Ponte non configurato');
+  if (p.tipo === 'google') return gAzione(azione, extra, p);
   const body = JSON.stringify({ k: p.key, azione, ...extra });
   const r = await fetch(p.url, { method: 'POST', body, keepalive: keep && body.length < 60000 });
   let j; try { j = await r.json(); } catch (e) { throw new Error(`«${p.nome}»: nessuna risposta valida (indirizzo sbagliato o accesso non “Chiunque”)`); }
@@ -282,7 +283,7 @@ async function inviaPromemoria(forza = false) {
     const j = await ponte('promemoria', { voci, da: today(), a: addDays(today(), 22) }, p);
     localStorage.setItem(PKEY_PROM, firma); STATO.prom = `${voci.length} promemoria attivi · ${hhmm()}`;
     if (forza) toast(`Promemoria inviati al calendario «Kō»: ${voci.length}`);
-  } catch (e) { STATO.prom = vecchioPonte(e) ? 'serve il ponte aggiornato' : '⚠ ' + e.message; if (forza) toast('⚠ ' + esc(STATO.prom)); }
+  } catch (e) { STATO.prom = e.permesso ? 'tocca «Consenti» nelle impostazioni' : vecchioPonte(e) ? 'serve il ponte aggiornato' : '⚠ ' + e.message; if (forza && !e.permesso) toast('⚠ ' + esc(STATO.prom)); if (forza && e.permesso) gPermessoPromemoria(); }
   refreshPonteStatus();
 }
 async function spegniPromemoria() {
@@ -293,7 +294,7 @@ async function spegniPromemoria() {
 /* ───────── link per collegare un altro dispositivo ───────── */
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); };
-const linkCollega = () => location.origin + location.pathname + '#collega=' + b64u(J({ ponti: pontiOk().map(({ id, nome, url, key, cal, drive, ver }) => ({ id, nome, url, key, cal, drive, ver })) }));
+const linkCollega = () => location.origin + location.pathname + '#collega=' + b64u(J({ ponti: pontiOk().filter(p => p.tipo !== 'google').map(({ id, nome, url, key, cal, drive, ver }) => ({ id, nome, url, key, cal, drive, ver })) }));
 function collegaDaTesto(txt) {
   txt = (txt || '').trim(); if (!txt) return false;
   const code = txt.includes('#collega=') ? txt.split('#collega=')[1] : txt;
@@ -327,32 +328,41 @@ function refreshPonteStatus() {
   const el = document.getElementById('ponteStato');
   if (el) el.innerHTML = ponteStatusHTML();
   const chip = document.getElementById('calChip');
-  if (chip) chip.textContent = ponteOn() ? (STATO.busy ? '↻ sincronizzo…' : (STATO.cal.includes('⚠') ? '⚠ Calendar' : '↻ ' + (STATO.cal.match(/\d\d:\d\d/)?.[0] || 'Calendar'))) : '';
+  if (chip) chip.textContent = ponteOn() ? (gServeAccesso().length ? '🔑 Riconnetti Google' : STATO.busy ? '↻ sincronizzo…' : (STATO.cal.includes('⚠') ? '⚠ Calendar' : '↻ ' + (STATO.cal.match(/\d\d:\d\d/)?.[0] || 'Calendar'))) : '';
 }
 const ponteStatusHTML = () => ponteOn() ? `<div class="small">📅 <b>${esc(STATO.cal || 'in attesa')}</b></div><div class="small">💾 <b>${esc(driveP() ? (STATO.drive || 'in attesa') : 'nessun account scelto per i dati')}</b></div>${S.settings.remindOn !== false ? `<div class="small">🔔 <b>${esc(STATO.prom || 'in attesa')}</b></div>` : ''}` : '<div class="small muted">Nessun account collegato.</div>';
-const ponteRowHTML = p => `<div class="ponte-row" data-pid="${esc(p.id)}">
+const gRowHTML = p => `<div class="ponte-row g-row" data-pid="${esc(p.id)}"><span class="g-acc"><b>G</b> ${esc(p.email)}${gValid(p.email) ? '' : ' <span class="chip warn">da ricollegare</span>'}</span>
+  <span class="p-opts"><label title="Importa i calendari di questo account"><input type="checkbox" class="p-cal" ${p.cal !== false ? 'checked' : ''}> 📅</label><label title="Salva i dati di Kō sul Drive di questo account"><input type="radio" name="pdrive" class="p-drive" ${p.drive ? 'checked' : ''}> 💾</label><button type="button" class="btn sm ghost danger p-del" title="Scollega">✕</button></span></div>`;
+const ponteRowHTML = p => p.tipo === 'google' ? gRowHTML(p) : `<div class="ponte-row" data-pid="${esc(p.id)}">
   <input type="text" class="p-nome" value="${esc(p.nome || '')}" placeholder="Nome (es. Scuola)">
   <input type="text" class="p-url" value="${esc(p.url || '')}" placeholder="URL app web …/exec">
   <input type="password" class="p-key" value="${esc(p.key || '')}" title="Chiave segreta" autocomplete="off">
   <span class="p-opts"><label title="Importa i calendari di questo account"><input type="checkbox" class="p-cal" ${p.cal !== false ? 'checked' : ''}> 📅</label><label title="Salva i dati di Kō sul Drive di questo account"><input type="radio" name="pdrive" class="p-drive" ${p.drive ? 'checked' : ''}> 💾</label>
   <button type="button" class="btn sm p-copy" title="Copia il codice del ponte con questa chiave">📋</button><button type="button" class="btn sm ghost danger p-del" title="Rimuovi">✕</button></span></div>`;
 function ponteSettingsHTML() {
-  if (!PONTE.ponti.length) { PONTE.ponti.push({ id: 'p' + uid(), nome: '', url: '', key: newKey(), cal: true, drive: true }); savePonte(); }
+  if (!gOn() && !PONTE.ponti.length) { PONTE.ponti.push({ id: 'p' + uid(), nome: '', url: '', key: newKey(), cal: true, drive: true }); savePonte(); }
+  const gAcc = PONTE.ponti.filter(p => p.tipo === 'google'), manuali = PONTE.ponti.filter(p => p.tipo !== 'google');
   const cals = (S.gCals || []).filter(c => !calClassroom(c)), off = S.gOff || {}, vecchi = ponteDaAggiornare();
   return `<div class="set-sec"><h4>Google Calendar e Drive</h4>
     ${vecchi.length ? `<div class="banner" style="margin:6px 0 10px">${icon('germoglio')}<div style="flex:1"><b>Aggiorna il ponte</b> di ${vecchi.map(p => '«' + esc(p.nome) + '»').join(', ')}: salvataggio più sicuro, calendari più veloci, promemoria.
       <ol class="small" style="padding-left:18px;margin:6px 0 0;line-height:1.6"><li>📋 copia il codice della riga qui sotto</li><li>su <a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a> apri il progetto del ponte e incollalo al posto del vecchio → 💾 Salva</li><li><b>Esegui il deployment → Gestisci deployment → ✏ → Versione: Nuova versione → Esegui il deployment</b> (l’indirizzo non cambia)</li><li>qui: ↻ Sincronizza</li></ol></div></div>` : ''}
+    ${gOn() ? `<div class="g-box">${gAcc.length ? '' : '<div class="small" style="margin-bottom:8px">Accedi con il tuo account Google: Kō legge i tuoi calendari e salva i dati sul tuo Drive. Puoi aggiungere più account (es. personale e scuola).</div>'}
+      <button type="button" class="btn g-btn" id="gLogin"><span class="g-logo">G</span> ${gAcc.length ? 'Aggiungi un altro account Google' : 'Accedi con Google'}</button>${gServeAccesso().length ? ' <button type="button" class="btn sm moss" id="gRic">🔑 Riconnetti</button>' : ''}</div>` : ''}
+    <div class="small muted" style="margin:8px 0">📅 = importa i calendari · 💾 = salva qui i dati di Kō.</div>
+    <div id="pList">${(gOn() ? gAcc : PONTE.ponti).map(ponteRowHTML).join('')}</div>
+    ${gOn() ? `<details style="margin-top:6px" ${manuali.length && !gAcc.length ? 'open' : ''}><summary style="cursor:pointer" class="small"><b>Metodo avanzato: ponte Apps Script</b> (${manuali.length})</summary><div id="pList2">${manuali.map(ponteRowHTML).join('')}</div>` : ''}
     <div class="quick" style="margin-bottom:8px"><input type="text" id="pPaste" placeholder="Incolla qui il link di collegamento…" style="flex:1;min-width:200px"><button type="button" class="btn sm moss" id="pPasteGo">Collega</button></div>
-    <div class="small muted" style="margin-bottom:8px">Un ponte per ogni account Google. 📅 = importa i calendari · 💾 = salva qui i dati di Kō.</div>
-    <div id="pList">${PONTE.ponti.map(ponteRowHTML).join('')}</div>
-    <div class="quick"><button type="button" class="btn sm" id="pAdd">＋ Account</button><button type="button" class="btn sm" id="pSync">↻ Sincronizza</button>${ponteOn() ? '<button type="button" class="btn sm" id="pLink">🔗 Link per il telefono</button>' : ''}</div>
+    <div class="quick"><button type="button" class="btn sm" id="pAdd">＋ Ponte</button>${manuali.some(p => p.url && p.key) ? '<button type="button" class="btn sm" id="pLink">🔗 Link per il telefono</button>' : ''}</div>
+    ${gOn() ? '</details>' : ''}
+    <div class="quick"><button type="button" class="btn sm" id="pSync">↻ Sincronizza</button></div>
     <div id="ponteStato" style="margin-top:6px">${ponteStatusHTML()}</div>
     <div class="sub">🔔 Promemoria sul telefono</div>
     <div class="quick"><label><input type="checkbox" id="pRemOn" ${S.settings.remindOn !== false ? 'checked' : ''}> gli impegni con orario vanno nel calendario «Kō», con notifica</label>
       <select id="pRemMin">${[0, 5, 10, 15, 30, 60].map(m => `<option value="${m}" ${+(S.settings.remind ?? 10) === m ? 'selected' : ''}>${m ? m + ' min prima' : 'all’inizio'}</option>`).join('')}</select>
       <button type="button" class="btn sm" id="pRemGo">Invia ora</button></div>
+    ${promP()?.tipo === 'google' && !gConPromemoria(promP().email) ? '<div class="quick"><button type="button" class="btn sm moss" id="gProm">🔔 Consenti a Kō di creare il calendario dei promemoria</button></div>' : ''}
     <div class="small muted">Sul telefono, nell’app Google Calendar, tieni attivo il calendario «Kō».</div>
-    <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700" class="small">Come si crea un ponte</summary>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700" class="small">Come si crea un ponte (metodo avanzato)</summary>
       <ol class="small" style="padding-left:20px;line-height:1.7"><li>📋 copia il codice (ha già la chiave)</li><li><a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> con l’account giusto → incolla → salva</li><li>Esegui il deployment → App web · Esegui come: Me · Accesso: Chiunque → autorizza</li><li>Incolla qui l’URL …/exec</li></ol></details>
     ${(() => { const mia = cals.some(calMio), tieni = c => calMio(c) || !off[c.id], principali = mia ? cals.filter(tieni) : cals, altri = mia ? cals.filter(c => !tieni(c)) : [], riga = c => `<div class="cal-row"><label><input type="checkbox" data-gon="${esc(c.id)}" ${off[c.id] ? '' : 'checked'}> <span class="dot" style="--c:${esc(c.colore || '#999')}"></span> ${esc(c.nome)} <span class="muted small">${esc(c.acc || '')}</span></label><select data-gmap="${esc(c.id)}"><option value="">tipologia: dal titolo</option>${S.cats.map(k => `<option value="${k.id}" ${(S.gMap || {})[c.id] === k.id ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></div>`;
       return `<div class="sub">Calendari da importare</div><div class="quick" style="margin-bottom:6px"><input type="text" id="pCalAdd" placeholder="Aggiungi un calendario: indirizzo, es. calendario@scuola.it" style="flex:1;min-width:220px"><button type="button" class="btn sm" id="pCalAddGo">＋ Aggiungi</button></div>${(S.settings.calExtra || []).length ? `<div class="small muted" style="margin-bottom:6px">Aggiunti per indirizzo: ${(S.settings.calExtra || []).map(x => `<span class="chip">${esc(x)} <button type="button" class="btn sm ghost" data-caldel="${esc(x)}" title="Togli">✕</button></span>`).join(' ')}</div>` : ''}` + (cals.length ? `<div class="cal-list">${principali.map(riga).join('')}</div>` : '') +
@@ -362,17 +372,23 @@ function ponteSettingsHTML() {
   </div>`;
 }
 function readPonti(sh) {
-  const sig = p => p ? p.url + '|' + p.key : '', before = sig(driveP()), old = new Map(PONTE.ponti.map(p => [p.id, p]));
-  PONTE.ponti = [...sh.querySelectorAll('.ponte-row')].map(r => ({ id: r.dataset.pid, nome: r.querySelector('.p-nome').value.trim() || 'Account', url: r.querySelector('.p-url').value.trim(), key: r.querySelector('.p-key').value.trim(), cal: r.querySelector('.p-cal').checked, drive: r.querySelector('.p-drive').checked, ver: old.get(r.dataset.pid)?.ver }));
+  const sig = p => p ? (p.tipo === 'google' ? 'g:' + p.email : p.url + '|' + p.key) : '', before = sig(driveP()), old = new Map(PONTE.ponti.map(p => [p.id, p]));
+  PONTE.ponti = [...sh.querySelectorAll('.ponte-row')].map(r => r.classList.contains('g-row') ? { ...old.get(r.dataset.pid), cal: r.querySelector('.p-cal').checked, drive: r.querySelector('.p-drive').checked } : ({ id: r.dataset.pid, nome: r.querySelector('.p-nome').value.trim() || 'Account', url: r.querySelector('.p-url').value.trim(), key: r.querySelector('.p-key').value.trim(), cal: r.querySelector('.p-cal').checked, drive: r.querySelector('.p-drive').checked, ver: old.get(r.dataset.pid)?.ver }));
   if (driveP() && sig(driveP()) !== before) { PONTE.fresh = true; localStorage.removeItem(BKEY); }
   savePonte();
 }
 function wirePonteSettings(sh) {
-  const list = sh.querySelector('#pList');
-  sh.querySelector('#pAdd').onclick = () => { list.insertAdjacentHTML('beforeend', ponteRowHTML({ id: 'p' + uid(), nome: '', url: '', key: newKey(), cal: true, drive: !list.querySelector('.p-drive:checked') })); };
-  list.addEventListener('click', async e => {
+  const list = sh.querySelector('#pList'), list2 = sh.querySelector('#pList2') || list;
+  sh.querySelector('#gLogin')?.addEventListener('click', () => { readPonti(sh); gAccedi(); });
+  sh.querySelector('#gRic')?.addEventListener('click', () => { closeModal(); gRiconnetti(); });
+  sh.querySelector('#gProm')?.addEventListener('click', () => { readPonti(sh); gPermessoPromemoria(); });
+  sh.querySelector('#pAdd').onclick = () => { list2.insertAdjacentHTML('beforeend', ponteRowHTML({ id: 'p' + uid(), nome: '', url: '', key: newKey(), cal: true, drive: !list.querySelector('.p-drive:checked') })); };
+  sh.addEventListener('click', async e => {
     const row = e.target.closest('.ponte-row'); if (!row) return;
-    if (e.target.closest('.p-del')) { if (confirm('Rimuovere questo account da Kō? (Il ponte resta su Google.)')) row.remove(); }
+    if (e.target.closest('.p-del')) {
+      if (row.classList.contains('g-row')) { const p = PONTE.ponti.find(x => x.id === row.dataset.pid); if (p && confirm(`Scollegare ${p.email} da Kō?`)) { gEsci(p); row.remove(); } return; }
+      if (confirm('Rimuovere questo account da Kō? (Il ponte resta su Google.)')) row.remove();
+    }
     if (e.target.closest('.p-copy')) {
       let code; try { code = await codicePonte(row.querySelector('.p-key').value.trim()); } catch (er) { toast('⚠ Non riesco a leggere il codice del ponte (sei offline?)'); return; }
       try { await navigator.clipboard.writeText(code); toast('Codice copiato: incollalo su script.google.com'); } catch (er) { openModalCode(code); }

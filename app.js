@@ -625,7 +625,8 @@ VIEWS.oggi = function () {
       <button class="btn pri" data-act="organize" data-scope="day">✨ Organizza</button>`
   })}
   ${!S.tasks.length ? onboardHTML() : ''}
-  ${typeof ponteOn === 'function' && !ponteOn() && !localStorage.getItem('ko-no-link') ? `<div class="banner">${icon('montagna')}<div style="flex:1">Collega i tuoi calendari Google</div><button class="btn sm moss" data-act="paste-link">Incolla il link</button><button class="btn sm ghost" data-act="no-link" title="Non mostrare più">✕</button></div>` : ''}
+  ${typeof ponteOn === 'function' && !ponteOn() && !localStorage.getItem('ko-no-link') ? `<div class="banner">${icon('montagna')}<div style="flex:1">Collega i tuoi calendari Google</div>${gOn() ? '<button class="btn sm g-btn" data-act="g-login"><span class="g-logo">G</span> Accedi</button>' : '<button class="btn sm moss" data-act="paste-link">Incolla il link</button>'}<button class="btn sm ghost" data-act="no-link" title="Non mostrare più">✕</button></div>` : ''}
+  ${typeof gServeAccesso === 'function' && gServeAccesso().length ? `<div class="banner">${icon('chochin')}<div style="flex:1">Google chiede di ricollegarti per aggiornare i calendari</div><button class="btn sm g-btn" data-act="g-ric"><span class="g-logo">G</span> Riconnetti</button></div>` : ''}
   ${daSmistare().length ? `<div class="banner">${icon('gru')}<div style="flex:1">Hai <b>${daSmistare().length}</b> impegn${daSmistare().length > 1 ? 'i' : 'o'} da smistare tra gli sparsi.</div><button class="btn sm moss" data-act="triage">Smista ora</button></div>` : ''}
   ${focus ? `<div class="banner">${ko('saluta')}<div>Il proposito che hai scritto ieri sera: <b>«${esc(focus)}»</b></div></div>` : ''}
   <div class="card agenda">
@@ -667,7 +668,7 @@ const backHTML = (view, label) => `<button class="back" data-view="${view}">‹ 
 function onboardHTML() {
   return `<div class="card onboard" style="margin-bottom:16px"><div class="ob">${ko('saluta')}<div><h3 style="font-size:22px;margin-bottom:6px;font-weight:500">Ti do il benvenuto nel tuo giardino</h3>
   <div>Scrivi o 🎙 detta ciò che ti viene in mente: finisce negli <b>Sparsi</b>, poi lo smisti con calma.</div>
-  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="load-sample">Prova con degli esempi</button><button class="btn" data-act="settings">📅 Collega Calendar</button><button class="btn ghost" data-act="help">Come si scrive?</button></div></div></div></div>`;
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="load-sample">Prova con degli esempi</button><button class="btn" data-act="${typeof gOn === 'function' && gOn() ? 'g-login' : 'settings'}">📅 Collega Calendar</button><button class="btn ghost" data-act="help">Come si scrive?</button></div></div></div></div>`;
 }
 function spScore(t) { let sc = (4 - t.prio) * 10; if (t.deadline) sc += Math.max(0, 20 - daysBetween(today(), t.deadline)) * 2; return sc; }
 const spSort = (a, b) => spScore(b) - spScore(a) || a.created - b.created;
@@ -1272,7 +1273,9 @@ function act(name, el, e) {
     case 'no-link': localStorage.setItem('ko-no-link', '1'); render(); break;
     case 'triage': openTriage(id || null); break;
     case 'use-hint': { const t = taskById(id); if (!t) break; snapshotUndo(); applyHint(t); save(); render(); toast(`«${esc(t.title)}» smistato${t.date ? ' → ' + fmtShort(t.date) + (t.start ? ' ' + t.start : '') : ''}`, 'Annulla', undo); break; }
-    case 'sync': if (ponteOn()) syncAll(true); else openSettings(); break;
+    case 'sync': if (ponteOn() && gServeAccesso().length) gRiconnetti(); else if (ponteOn()) syncAll(true); else if (gOn()) gAccedi(); else openSettings(); break;
+    case 'g-login': gAccedi(); break;
+    case 'g-ric': gRiconnetti(); break;
     case 'del': { snapshotUndo(); S.tasks = S.tasks.filter(x => x.id !== id); save(); render(); toast('Eliminato', 'Annulla', undo); break; }
     case 'load-sample': loadSample(); break;
     case 'habit': { const h = S.habits.find(x => x.id === id); if (!h) break; h.log = h.log || {}; const r = el.getBoundingClientRect(); if (h.log[el.dataset.ds]) delete h.log[el.dataset.ds]; else { h.log[el.dataset.ds] = 1; burstAt(r.left + r.width / 2, r.top + r.height / 2, 6); bowl(659.25, .1); } save(); render(); break; }

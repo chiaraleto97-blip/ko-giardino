@@ -16,6 +16,17 @@ FILE
                         (più comodo: Impostazioni ⚙ → "Copia il codice del ponte", ha già la tua chiave)
 - sw.js, manifest ..... per installarla come app e usarla offline (aggiornando: alzare VERSIONE in sw.js)
 
+ACCEDI CON GOOGLE (consigliato)
+- google.js + config.js: chi usa Kō preme «Accedi con Google», sceglie l'account e i calendari. Niente ponti.
+- I dati vanno nella cartella nascosta dell'app sul Drive di chi accede (file ko-dati.json, permesso drive.appdata).
+- Serve l'ID client OAuth in config.js, creato una volta su console.cloud.google.com:
+  API Google Calendar + Google Drive attive; Google Auth Platform: pubblico Esterno, stato «In produzione»;
+  ambiti calendar.readonly, drive.appdata, calendar.app.created (promemoria), openid, email;
+  Client «Applicazione web» con origine JavaScript https://chiaraleto97-blip.github.io
+- Senza verifica di Google: avviso «app non verificata» e massimo 100 persone.
+- La sessione Google dura un'ora: poi Kō mostra «Riconnetti Google» (un tocco).
+- I ponti Apps Script restano come «metodo avanzato».
+
 DATI
 - Restano nel browser del dispositivo.
 - Con il ponte attivo vengono salvati anche nel file "Kō - dati.json" sul TUO Google Drive
