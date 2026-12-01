@@ -14,10 +14,8 @@ function sassoAnello(ds) {
   });
   return `<svg class="sa-anello" viewBox="0 0 104 96" aria-hidden="true">${g}</svg>`;
 }
-VIEWS.settimana = function () {
-  const w = UI.week, dates = range(0, 7).map(i => addDays(w, i)), end = dates[6], t0 = today();
-  const a = parseD(w), b = parseD(end), sp = sparsi().length;
-  const quando = a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MMs[b.getMonth()]}` : `${a.getDate()} ${MMs[a.getMonth()]} – ${b.getDate()} ${MMs[b.getMonth()]}`;
+function settSentieroHTML(dates) {
+  const t0 = today();
   /* posizioni: in verticale sul telefono, in orizzontale sul computer */
   const HM = 7 * 104 + 30, HD = 340;
   const pm = dates.map((d, i) => [i % 2 ? 70 : 29, 62 + i * 104]), pd = dates.map((d, i) => [7.5 + i * 14.2, i % 2 ? 222 : 112]);
@@ -32,9 +30,41 @@ VIEWS.settimana = function () {
       ${sassoAnello(ds)}<span class="sa-pietra"></span>${oggi ? `<span class="sa-ko">${pic('ko-medita')}</span>` : ''}
       <span class="sa-tx"><small>${GG[d.getDay()].slice(0, 3)}</small><b>${d.getDate()}</b></span><span class="sa-nota">${nota}</span></button>`;
   }).join('');
+  return `<div class="sent" style="--hm:${HM}px;--hd:${HD}px">${sentiero(via(pm), 'mob', `0 0 100 ${HM}`)}${sentiero(viaD, 'desk', `0 0 100 ${HD}`)}${sassi}</div>`;
+}
+
+/* ───── la settimana: tre modi ─────
+   • Agenda: un foglietto per giorno con i suoi impegni (ora e titolo), tocchi un impegno e si apre la scheda; ＋ aggiunge in quel giorno.
+   • Orari: la griglia oraria, dove si trascinano gli impegni.
+   • Sentiero: la vista zen, un sasso per giorno. */
+const WK_KEY = 'ko-settimana-modo';
+try { UI.wkMode = localStorage.getItem(WK_KEY) || 'agenda'; } catch (e) { UI.wkMode = 'agenda'; }
+function settAgendaHTML(dates) {
+  const t0 = today();
+  return `<div class="agenda7">${dates.map(ds => {
+    const it = itemsOn(ds), d = parseD(ds), oggi = ds === t0;
+    return `<div class="ag-g${oggi ? ' oggi' : ''}${ds < t0 ? ' passato' : ''}">
+      <button class="ag-h" data-act="week-day" data-ds="${ds}" aria-label="Apri ${fmtLong(ds)}"><small>${GGs[d.getDay()]}</small><b>${d.getDate()}</b>${oggi ? '<i>oggi</i>' : ''}</button>
+      <div class="ag-l">${it.length ? it.map(o => `<button class="ag-i${o.done ? ' done' : ''}" data-open="${o.t.id}" data-ds="${ds}" style="--c:${catOf(o.t.type).color}"><span class="h">${o.t.start || ''}</span><b>${esc(o.t.title)}</b>${isRec(o.t) ? '<span class="r" title="si ripete">↻</span>' : ''}</button>`).join('') : '<span class="ag-vuoto">libero 🍃</span>'}</div>
+      <button class="ag-piu" data-act="new" data-ds="${ds}" aria-label="Aggiungi il ${fmtLong(ds)}">＋</button></div>`;
+  }).join('')}</div>`;
+}
+function settOrariHTML(dates) {
+  const sp = sparsi().sort(spSort);
+  return `<div class="grid-wk">
+    <div class="card side solo-desk"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span></h3>
+      <div class="dropsp" data-dropsparsi="1">${sp.length ? sp.map(t => spItemHTML(t, true)).join('') : '<div class="empty">Nessuno sparso 🎉</div>'}</div></div>
+    <div class="card" style="padding:10px">${gridHTML(dates, 44)}</div></div>`;
+}
+VIEWS.settimana = function () {
+  const w = UI.week, dates = range(0, 7).map(i => addDays(w, i)), end = dates[6], t0 = today();
+  const a = parseD(w), b = parseD(end), sp = sparsi().length, modo = ['agenda', 'orari', 'sentiero'].includes(UI.wkMode) ? UI.wkMode : 'agenda';
+  const quando = a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MMs[b.getMonth()]}` : `${a.getDate()} ${MMs[a.getMonth()]} – ${b.getDate()} ${MMs[b.getMonth()]}`;
+  const corpo = modo === 'orari' ? settOrariHTML(dates) : modo === 'sentiero' ? settSentieroHTML(dates) : settAgendaHTML(dates);
   main.innerHTML = `<div class="pagehead sett-head"><h2>Settimana <small>${quando}</small></h2><span class="sp"></span>
       <button class="btn sm" data-act="week-prev" aria-label="Settimana prima">‹</button>${w !== mondayOf(t0) ? '<button class="btn sm" data-act="week-today">Questa</button>' : ''}<button class="btn sm" data-act="week-next" aria-label="Settimana dopo">›</button>
       <button class="btn pri sm" data-act="organize" data-scope="week">✨ Organizza</button></div>
-    <div class="sent" style="--hm:${HM}px;--hd:${HD}px">${sentiero(via(pm), 'mob', `0 0 100 ${HM}`)}${sentiero(viaD, 'desk', `0 0 100 ${HD}`)}${sassi}</div>
-    <div class="tiles sett-tiles">${tileHTML('sparsi', pic('icona-gru'), 'Sparsi', sp ? `${sp} da pianificare` : 'mente libera')}${tileHTML('settimana:griglia', pic('icona-sassi'), 'Ore e orari', 'griglia e tipologie')}</div>`;
+    <div class="sett-modi"><span class="seg-tog">${[['agenda', 'Agenda'], ['orari', 'Orari'], ['sentiero', 'Sentiero']].map(([k, l]) => `<button data-act="wk-mode" data-v="${k}" class="${modo === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>
+    ${corpo}
+    ${modo === 'orari' ? '' : `<div class="tiles sett-tiles">${tileHTML('sparsi', pic('icona-gru'), 'Sparsi', sp ? `${sp} da pianificare` : 'mente libera')}${tileHTML('crescita:equilibrio', pic('ko-pietre'), 'Equilibrio', 'ore per tipologia')}</div>`}`;
 };

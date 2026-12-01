@@ -37,6 +37,10 @@ const fmtShort = ds => {
 const PRIO = { 1: 'Alta', 2: 'Media', 3: 'Bassa' };
 const ENERGIA = { alto: 'Alta concentrazione', normale: 'Normale', leggero: 'Leggero / routine' };
 const REP = { no: 'Non si ripete', daily: 'Ogni giorno', weekdays: 'Giorni feriali (lun–ven)', weekly: 'Ogni settimana', monthly: 'Ogni mese' };
+/* ogni settimana in più giorni: t.giorni = [1, 3, 5] (numeri di getDay: 0 = domenica) */
+const ordGG = g => (g + 6) % 7;
+const repTesto = t => t.rep === 'weekly' && t.giorni && t.giorni.length ? 'ogni ' + t.giorni.slice().sort((a, b) => ordGG(a) - ordGG(b)).map(g => GGs[g]).join(', ') : REP[t.rep || 'no'].toLowerCase();
+const primoGiorno = (da, giorni) => { let d = da; for (let i = 0; i < 7; i++) { if (giorni.includes(parseD(d).getDay())) return d; d = addDays(d, 1); } return da; };
 
 /* ───────── dati ───────── */
 const KEY = 'ko-dati-v1';
@@ -86,7 +90,7 @@ function occursOn(t, ds) {
   switch (t.rep) {
     case 'daily': return true;
     case 'weekdays': return w >= 1 && w <= 5;
-    case 'weekly': return w === parseD(t.date).getDay();
+    case 'weekly': return t.giorni && t.giorni.length ? t.giorni.includes(w) : w === parseD(t.date).getDay();
     case 'monthly': return d.getDate() === parseD(t.date).getDate();
   }
   return false;
@@ -144,7 +148,11 @@ function parseQuick(txt) {
   cut(new RegExp('\\s(?:entro|scade|scadenza)\\s(?:il\\s|di\\s)?' + D_RE + '(?=\\s)', 'gi'), (m, x) => { const d = toDate(x); if (!d) return false; r.deadline = d; });
   cut(/\sogni\sgiorno(?=\s)/gi, () => { r.rep = 'daily'; });
   cut(/\s(?:nei\s|i\s)?(?:giorni\s)?feriali(?=\s)/gi, () => { r.rep = 'weekdays'; });
-  cut(/\sogni\s(luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)(?=\s)/gi, (m, x) => { r.rep = 'weekly'; r.date = toDate(x); });
+  { const G = 'luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica', N = { lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6, dom: 0 };
+    cut(new RegExp('\\s(?:ogni|tutti i|il)\\s((?:' + G + ')(?:\\s*(?:,|\\be\\b)\\s*(?:' + G + '))*)(?=\\s)', 'gi'), (m, x) => {
+      const gg = (x.match(new RegExp(G, 'gi')) || []).map(w => N[norm(w).slice(0, 3)]).filter(n => n != null);
+      if (!gg.length || (gg.length === 1 && !/ogni|tutti/i.test(m))) return false;
+      r.rep = 'weekly'; if (gg.length > 1) r.giorni = [...new Set(gg)]; r.date = primoGiorno(today(), gg); }); }
   cut(/\s(?:la\s)?(?:settimana\sprossima|prossima\ssettimana)(?=\s)/gi, () => { if (r.date) return false; r.date = mondayOf(addDays(today(), 7)); });
   cut(new RegExp('\\s(?:il\\s|di\\s|lo\\s)?' + D_RE + '(?=\\s)', 'gi'), (m, x) => { if (r.date) return false; const d = toDate(x); if (!d) return false; r.date = d; });
   // fasce orarie: "dalle 15 alle 17", "15:00-16:30"
@@ -493,7 +501,7 @@ function hintText(h) {
 function metaHTML(t, o = {}) {
   const c = catOf(t.type);
   if (t.inbox) { const ht = hintText(t.hint); return `<div class="meta"><span class="chip inbox-chip">🧺 da smistare</span>${ht ? `<span class="chip">💡 ${esc(ht)}</span>` : ''}${t.voice ? '<span class="chip">🎙 dettato</span>' : ''}</div>`; }
-  return `<div class="meta">${t.prio === 1 ? '<span class="prio p1">Alta</span>' : ''}${t.dur ? `<span class="chip">⏱ ${fmtDur(t.dur)}</span>` : ''}${t.deadline ? `<span class="chip ${!t.done && t.deadline <= addDays(today(), 1) ? 'warn' : ''}">⚑ entro ${fmtShort(t.deadline)}</span>` : ''}${isRec(t) ? '<span class="chip" title="' + REP[t.rep] + '">↻</span>' : ''}${o.date && t.date ? `<span class="chip">📅 ${fmtShort(t.date)}${t.start ? ' ' + t.start : ''}</span>` : ''}${t.ext ? '<span class="chip" title="Da Google Calendar">📅</span>' : ''}${t.place ? `<span class="chip">📍 ${esc(t.place)}</span>` : ''}</div>`;
+  return `<div class="meta">${t.prio === 1 ? '<span class="prio p1">Alta</span>' : ''}${t.dur ? `<span class="chip">⏱ ${fmtDur(t.dur)}</span>` : ''}${t.deadline ? `<span class="chip ${!t.done && t.deadline <= addDays(today(), 1) ? 'warn' : ''}">⚑ entro ${fmtShort(t.deadline)}</span>` : ''}${isRec(t) ? '<span class="chip" title="' + esc(repTesto(t)) + '">↻</span>' : ''}${o.date && t.date ? `<span class="chip">📅 ${fmtShort(t.date)}${t.start ? ' ' + t.start : ''}</span>` : ''}${t.ext ? '<span class="chip" title="Da Google Calendar">📅</span>' : ''}${t.place ? `<span class="chip">📍 ${esc(t.place)}</span>` : ''}</div>`;
 }
 function rowHTML(o, opts = {}) {
   const t = o.t, c = catOf(t.type);
@@ -1195,6 +1203,7 @@ function act(name, el, e) {
     case 'week-prev': UI.week = addDays(UI.week, -7); render(); break;
     case 'week-next': UI.week = addDays(UI.week, 7); render(); break;
     case 'week-today': UI.week = mondayOf(t0); render(); break;
+    case 'wk-mode': UI.wkMode = el.dataset.v; try { localStorage.setItem('ko-settimana-modo', UI.wkMode); } catch (x) { } render(); break;
     case 'week-day': UI.date = el.dataset.ds; UI.week = mondayOf(UI.date); UI.pieSel = null; go('oggi:giornata'); break;
     case 'year-prev': UI.year--; render(); break;
     case 'year-next': UI.year++; render(); break;

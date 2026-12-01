@@ -2,7 +2,7 @@
    Una domanda per pagina, un disegno grande e poche parole: cosa → quando → a che ora → quanto dura → di che tipo → fatto.
    Le risposte già note (scritte nel testo, es. «dentista venerdì 15:30», o arrivate da dove si è premuto) saltano la loro pagina. */
 let ADD = null;
-const ADD_ARTE = { cosa: 'ko-crea', quando: 'ko-osserva', ora: 'icona-chochin', durata: 'icona-tazza', tipo: 'icona-pennello', fine: 'ko-annaffia' };
+const ADD_ARTE = { cosa: 'ko-crea', quando: 'ko-osserva', ora: 'icona-chochin', durata: 'icona-tazza', tipo: 'icona-pennello', fine: 'ko-annaffia', ripeti: 'icona-enso' };
 const ADD_ORDINE = ['cosa', 'quando', 'ora', 'durata', 'tipo', 'fine'];
 
 function openAggiungi(preset = {}) {
@@ -34,7 +34,7 @@ function closeAggiungi(daIndietro) {
 function addLeggiTitolo(t, noti, testo) {
   const p = cleanParsed(parseQuick(testo));
   t.title = p.title || testo.trim();
-  ['date', 'start', 'dur', 'type', 'prio', 'deadline', 'rep'].forEach(k => { if (p[k] != null) { t[k] = p[k]; noti.add(k); } });
+  ['date', 'start', 'dur', 'type', 'prio', 'deadline', 'rep', 'giorni'].forEach(k => { if (p[k] != null) { t[k] = p[k]; noti.add(k); } });
 }
 /* la prossima pagina da mostrare dopo «passo» */
 function addDopo(passo) {
@@ -76,7 +76,8 @@ const ADD_PAGINE = {
     const t0 = today();
     return `<h2>Quando?</h2>
     <div class="add-ch">${addCh('giorno', t0, 'Oggi', fmtLong(t0), t.date === t0)}${addCh('giorno', addDays(t0, 1), 'Domani', fmtLong(addDays(t0, 1)), t.date === addDays(t0, 1))}
-      ${addCh('altro-giorno', '', 'Un altro giorno', '📅')}${addCh('giorno', '', 'Non so ancora', 'va negli sparsi', ADD.noti.has('date') && !t.date)}</div>
+      ${addCh('altro-giorno', '', 'Un altro giorno', '📅')}${addCh('vai', 'ripeti', 'Ogni settimana', '↻ sempre uguale', isRec(t))}</div>
+    <div class="add-ch uno">${addCh('giorno', '', 'Non so ancora', 'va negli sparsi', ADD.noti.has('date') && !t.date)}</div>
     <div class="add-in add-x hidden" id="addDx"><input type="date" id="addD" value="${t.date && t.date > addDays(t0, 1) ? t.date : addDays(t0, 2)}" min="${t0}"><button class="btn pri" data-a="avanti">Avanti</button></div>`;
   },
   ora: t => {
@@ -95,16 +96,28 @@ const ADD_PAGINE = {
     const c = catOf(t.type);
     return `<h2 class="add-tit"><button data-a="cambia" data-v="cosa" title="Cambia il testo">${esc(t.title)}</button></h2>
     <div class="add-sum">
-      <button class="chip" data-a="cambia" data-v="quando">📅 ${t.date ? fmtLong(t.date) : 'negli sparsi'}</button>
+      <button class="chip" data-a="cambia" data-v="quando">📅 ${t.date ? (isRec(t) ? 'da ' : '') + fmtLong(t.date) : 'negli sparsi'}</button>
       ${t.date ? `<button class="chip" data-a="cambia" data-v="ora">🕒 ${t.start || 'senza orario'}</button>` : ''}
       <button class="chip" data-a="cambia" data-v="durata">⏱ ${fmtDur(t.dur || (t.start ? 60 : 30))}</button>
       <button class="chip" data-a="cambia" data-v="tipo" style="--c:${c.color}"><span class="dot"></span>${esc(c.name)}</button>
       <button class="chip ${t.prio === 1 ? 'on' : ''}" data-a="prio">${t.prio === 1 ? '★ importante' : '☆ importante?'}</button>
+      <button class="chip ${isRec(t) ? '' : 'vuoto'}" data-a="cambia" data-v="ripeti">↻ ${isRec(t) ? repTesto(t) : 'si ripete?'}</button>
     </div>
     <button class="btn pri big" data-a="pianta">🌱 Pianta</button>
     <button class="btn ghost" data-a="dettagli">Più dettagli…</button>`;
   }
 };
+/* ripetizione: ogni settimana nei giorni scelti (anche più di uno), oppure ogni giorno, lun–ven, ogni mese */
+ADD_PAGINE.ripeti = t => {
+  const sel = new Set(t.rep === 'weekly' ? (t.giorni && t.giorni.length ? t.giorni : t.date ? [parseD(t.date).getDay()] : []) : []);
+  ADD.gg = sel;
+  return `<h2>Si ripete?</h2><div class="add-sub">ogni settimana, nei giorni</div>
+    <div class="add-gg">${[1, 2, 3, 4, 5, 6, 0].map(g => `<button class="${sel.has(g) ? 'on' : ''}" data-a="gg" data-v="${g}">${GGs[g]}</button>`).join('')}</div>
+    <button class="btn pri big" data-a="rep-ok">Fatto</button>
+    <div class="add-ch">${[['no', 'Non si ripete'], ['daily', 'Ogni giorno'], ['weekdays', 'Lun – ven'], ['monthly', 'Ogni mese']].map(([k, l]) => addCh('rep', k, l, '', (t.rep || 'no') === k)).join('')}</div>`;
+};
+/* dopo la ripetizione: nella scheda si torna alla scheda, nel riepilogo al riepilogo, altrimenti si prosegue (ora, durata…) */
+const addDopoRipeti = () => ADD.scheda ? 'scheda' : ADD.ritorno ? 'fine' : addDopo('quando');
 /* qualche orario libero di quel giorno, tra le 8 e le 20 (e non già passato) */
 function addOrariLiberi(ds, dur) {
   if (!ds || typeof busyIntervals !== 'function') return [];
@@ -145,6 +158,14 @@ function addClick(e) {
     case 'dur': t.dur = +v; noti.add('dur'); avanti(); break;
     case 'tipo': t.type = v; noti.add('type'); avanti(); break;
     case 'cambia': ADD.ritorno = true; addVai(v); break;
+    case 'vai': addVai(v); break;
+    case 'gg': { const g = +v; if (ADD.gg.has(g)) ADD.gg.delete(g); else ADD.gg.add(g); b.classList.toggle('on', ADD.gg.has(g)); break; }
+    case 'rep-ok': {
+      if (!ADD.gg.size) { const r = el.querySelector('.add-gg'); r.classList.add('scuoti'); setTimeout(() => r.classList.remove('scuoti'), 500); return; }
+      const gg = [...ADD.gg]; t.rep = 'weekly'; t.giorni = gg; t.date = primoGiorno(t.date && t.date >= today() ? t.date : (t.date || today()), gg);
+      noti.add('date'); noti.add('rep'); addVai(addDopoRipeti()); break;
+    }
+    case 'rep': t.rep = v; delete t.giorni; if (v !== 'no' && !t.date) t.date = today(); if (v === 'no') t.until = null; noti.add('date'); noti.add('rep'); addVai(addDopoRipeti()); break;
     case 'prio': t.prio = t.prio === 1 ? 2 : 1; addVai(ADD.scheda ? 'scheda' : 'fine', false); break;
     case 'pianta': addPianta(); break;
     case 'dettagli': {

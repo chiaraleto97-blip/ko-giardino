@@ -2,7 +2,7 @@
    Al posto del modulo lungo: un disegno, il titolo e poche etichette (giorno, ora, durata, tipo…).
    Tocchi un'etichetta e la cambi in una pagina sua (le stesse della pagina «Pianta»); ogni modifica si salva da sola.
    «Tutti i campi…» apre ancora il modulo completo. */
-Object.assign(ADD_ARTE, { ripeti: 'icona-enso', scadenza: 'icona-montagna', nota: 'icona-libro' });
+Object.assign(ADD_ARTE, { scadenza: 'icona-montagna', nota: 'icona-libro' });
 Object.assign(ADD_PAGINE, {
   scheda: t => {
     const c = catOf(t.type), g = t.ext === 'gcal', ds = ADD.ds, fatto = isDone(t, ds), rec = isRec(t);
@@ -15,7 +15,7 @@ Object.assign(ADD_PAGINE, {
       ${ch('durata', `⏱ ${fmtDur(t.dur || 30)}`)}
       ${ch('tipo', `<span class="dot" style="--c:${c.color}"></span>${esc(c.name)}`)}
       <button class="chip ${t.prio === 1 ? 'on' : ''}" data-a="prio">${t.prio === 1 ? '★ importante' : '☆ importante?'}</button>
-      ${g ? '' : ch('ripeti', rec ? `↻ ${REP[t.rep].toLowerCase()}` : '↻ si ripete?', rec ? '' : 'vuoto')}
+      ${g ? '' : ch('ripeti', rec ? `↻ ${repTesto(t)}` : '↻ si ripete?', rec ? '' : 'vuoto')}
       ${ch('scadenza', t.deadline ? `⚑ entro ${fmtShort(t.deadline)}` : '⚑ scadenza?', t.deadline ? '' : 'vuoto')}
       ${ch('nota', t.notes ? '✎ nota' : '✎ nota?', t.notes ? '' : 'vuoto')}
       ${t.place ? `<span class="chip fisso">📍 ${esc(t.place)}</span>` : ''}
@@ -26,7 +26,6 @@ Object.assign(ADD_PAGINE, {
     <div class="add-azioni"><button class="btn" data-a="s-focus">◯ Concentrati</button>${!g && !rec ? '<button class="btn" data-a="s-dup">⧉ Duplica</button>' : ''}${rec && ds ? '<button class="btn" data-a="s-salta">Salta questa volta</button>' : ''}<button class="btn danger" data-a="s-del">${g ? 'Nascondi' : '🗑 Elimina'}</button></div>
     ${g ? '' : '<button class="btn ghost" data-a="s-tutti">Tutti i campi…</button>'}`;
   },
-  ripeti: t => `<h2>Si ripete?</h2><div class="add-ch">${Object.entries(REP).map(([k, l]) => addCh('rep', k, l, '', (t.rep || 'no') === k)).join('')}</div>`,
   scadenza: t => `<h2>Entro quando?</h2>
     <div class="add-in"><input type="date" id="addS" value="${t.deadline || addDays(today(), 7)}"><button class="btn pri" data-a="scad-ok">Fatto</button></div>
     <div class="add-ch uno">${addCh('scad', '', 'Nessuna scadenza')}</div>`,
@@ -62,7 +61,6 @@ function schedaClick(b) {
   const { t, el } = ADD, v = b.dataset.v, ds = ADD.ds;
   if (b.dataset.a.startsWith('s-')) ADD.cambiato = false;
   switch (b.dataset.a) {
-    case 'rep': t.rep = v; if (v !== 'no' && !t.date) t.date = today(); if (v === 'no') t.until = null; addVai('scheda'); return true;
     case 'scad': t.deadline = null; addVai('scheda'); return true;
     case 'scad-ok': t.deadline = el.querySelector('#addS').value || null; addVai('scheda'); return true;
     case 'nota-ok': t.notes = el.querySelector('#addN').value.trim(); addVai('scheda'); return true;
