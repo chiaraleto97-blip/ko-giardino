@@ -25,8 +25,10 @@ function openAggiungi(preset = {}) {
 }
 function closeAggiungi(daIndietro) {
   if (!ADD) return;
+  const aggiornato = ADD.scheda && ADD.cambiato;
   ADD.el.remove(); ADD = null;
   if (!daIndietro && history.state?.add) history.back();
+  if (aggiornato) { render(); toast('Impegno aggiornato', 'Annulla', undo); }
 }
 /* il titolo può contenere giorno, ora, durata, #tipologia, !priorità: si riconoscono e quelle pagine si saltano */
 function addLeggiTitolo(t, noti, testo) {
@@ -37,6 +39,7 @@ function addLeggiTitolo(t, noti, testo) {
 /* la prossima pagina da mostrare dopo «passo» */
 function addDopo(passo) {
   const { t, noti } = ADD;
+  if (ADD.scheda) return 'scheda';
   if (ADD.ritorno) return 'fine';
   for (const p of ADD_ORDINE.slice(ADD_ORDINE.indexOf(passo) + 1)) {
     if (p === 'quando' && noti.has('date')) continue;
@@ -49,14 +52,17 @@ function addDopo(passo) {
 }
 function addVai(passo, ricorda = true) {
   if (ricorda && ADD.passo) ADD.storia.push(ADD.passo);
+  if (passo === 'fine' && ADD.scheda) passo = 'scheda';
+  /* nella scheda ogni modifica si salva subito */
+  if (passo === 'scheda' && ADD.passo) { const t = ADD.t; if (t.start && !t.date) t.date = today(); if (t.date) smistato(t); ADD.cambiato = true; save(); render(); ADD.storia = []; }
   ADD.passo = passo;
   if (passo === 'fine') ADD.ritorno = false;
-  const { t } = ADD, i = ADD_ORDINE.indexOf(passo);
+  const { t } = ADD, i = ADD_ORDINE.indexOf(passo), arte = passo === 'scheda' ? 'icona-' + (catOf(t.type).icon || 'foglia') : ADD_ARTE[passo];
   ADD.el.innerHTML = `<div class="add-top">
       <button class="btn ghost" data-a="indietro" aria-label="Indietro" ${ADD.storia.length ? '' : 'style="visibility:hidden"'}>‹</button>
-      <div class="add-dots">${ADD_ORDINE.map((p, j) => `<i class="${j < i ? 'ok' : j === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="add-dots">${ADD.scheda ? '' : ADD_ORDINE.map((p, j) => `<i class="${j < i ? 'ok' : j === i ? 'on' : ''}"></i>`).join('')}</div>
       <button class="btn ghost" data-a="chiudi" aria-label="Chiudi">✕</button></div>
-    <div class="add-body"><div class="add-art">${pic(ADD_ARTE[passo])}</div>${ADD_PAGINE[passo](t)}</div>`;
+    <div class="add-body"><div class="add-art">${pic(arte)}</div>${ADD_PAGINE[passo](t)}</div>`;
   const f = ADD.el.querySelector('input:not([type=hidden])');
   if (f && passo === 'cosa') setTimeout(() => f.focus(), 60);
 }
@@ -115,6 +121,7 @@ function addOrariLiberi(ds, dur) {
 }
 function addClick(e) {
   const b = e.target.closest('[data-a]'); if (!b || !ADD) return;
+  if (typeof schedaClick === 'function' && schedaClick(b)) return;
   const { t, noti, el } = ADD, v = b.dataset.v, passo = ADD.passo;
   const avanti = () => addVai(addDopo(passo));
   switch (b.dataset.a) {
@@ -138,7 +145,7 @@ function addClick(e) {
     case 'dur': t.dur = +v; noti.add('dur'); avanti(); break;
     case 'tipo': t.type = v; noti.add('type'); avanti(); break;
     case 'cambia': ADD.ritorno = true; addVai(v); break;
-    case 'prio': t.prio = t.prio === 1 ? 2 : 1; addVai('fine', false); break;
+    case 'prio': t.prio = t.prio === 1 ? 2 : 1; addVai(ADD.scheda ? 'scheda' : 'fine', false); break;
     case 'pianta': addPianta(); break;
     case 'dettagli': {
       const o = addPronto();

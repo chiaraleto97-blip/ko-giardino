@@ -690,7 +690,7 @@ VIEWS.mese = function () {
       <div class="card mday-card"><h3>${icon(catIcon(selItems[0]?.t.type || 'crescita'))}<span style="text-transform:capitalize">${fmtShort(sel)}</span><span class="sp"></span><button class="btn sm" data-act="goto-day" data-ds="${sel}">Apri</button><button class="btn sm" data-act="new" data-ds="${sel}" aria-label="Nuovo impegno">＋</button></h3>
         ${selItems.length ? selItems.map(o => rowHTML(o, { noFocus: true })).join('') : `<div class="empty-art small-art">${pic('ko-dorme')}<div>Giornata libera</div></div>`}
         ${(dl[sel] || []).map(t => `<div class="mdl" data-open="${t.id}">⚑ scade: <b>${esc(t.title)}</b></div>`).join('')}</div>
-      ${sp.length ? `<div class="card side"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span></h3><div class="small muted" style="margin:-6px 0 8px">trascinali su un giorno</div>
+      ${sp.length ? `<div class="card side solo-desk"><h3>${icon('gru')}Sparsi <span class="badge">${sp.length}</span></h3><div class="small muted" style="margin:-6px 0 8px">trascinali su un giorno</div>
         <div class="dropsp" data-dropsparsi="1">${sp.slice(0, 6).map(t => spItemHTML(t, true)).join('')}${sp.length > 6 ? `<div class="small muted">…e altri ${sp.length - 6}</div>` : ''}</div></div>` : ''}
     </div>
   </div>`;
@@ -824,8 +824,8 @@ VIEWS['crescita:consigli'] = function () {
   const ins = insights(), tip = tipOfDay();
   main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
   ${heroHTML({ art: pic('icona-chochin'), title: 'Consigli', sub: 'una luce sul cammino' })}
-  <div class="card tip" style="margin-bottom:16px"><div class="tn">${esc(tip[0])}</div><div class="tb">${esc(tip[1])}</div><div style="margin-top:10px"><button class="btn sm" data-act="tip-next">Un altro</button></div></div>
-  <div class="card">${ins.length ? ins.slice(0, 5).map(i => `<div class="ins">${icon(INS_IC[i.ic] || 'foglia')}<div class="tx">${i.tx}</div>${i.act ? `<button class="btn sm" data-act="${i.act}" data-id="${i.data || ''}" data-ds="${i.data || ''}" data-scope="${i.data || ''}">${i.label}</button>` : ''}</div>`).join('') : '<div class="empty">Tutto in equilibrio. Continua così! 🌿</div>'}</div>`;
+  <div class="card tip" style="margin-bottom:16px"><div class="tn">${esc(tip[0])}</div><div class="tb">${esc(tip[1])}</div><div style="margin-top:10px"><button class="btn sm" data-act="tip-next">Un altro ›</button></div></div>
+  <div class="card">${ins.length ? ins.slice(0, 3).map(i => `<div class="ins">${icon(INS_IC[i.ic] || 'foglia')}<div class="tx">${i.tx}</div>${i.act ? `<button class="btn sm" data-act="${i.act}" data-id="${i.data || ''}" data-ds="${i.data || ''}" data-scope="${i.data || ''}">${i.label}</button>` : ''}</div>`).join('') : '<div class="empty">Tutto in equilibrio. Continua così! 🌿</div>'}</div>`;
 };
 VIEWS['crescita:equilibrio'] = function () {
   const wk = range(0, 7).map(i => addDays(mondayOf(today()), i)), mins = minutesByCat(wk);
@@ -835,6 +835,7 @@ VIEWS['crescita:equilibrio'] = function () {
 };
 
 /* ───────── vista COACH (Gemini) ───────── */
+const QUICKS_BREVI = ['La mia settimana', 'Le 3 priorità di oggi', 'Un consiglio per crescere', 'Un obiettivo a piccoli passi', 'Più tempo per me'];
 const QUICKS = ['Analizza la mia settimana: è equilibrata? Cosa cambieresti?', 'Ho troppe cose da fare: aiutami a scegliere le 3 priorità di oggi.', 'Dammi un consiglio di crescita personale basato sui miei obiettivi e sul mio diario.', 'Aiutami a trasformare un mio obiettivo dell’anno in piccoli passi settimanali.', 'Come posso ritagliare più tempo per me questa settimana?'];
 function md(s) {
   let h = esc(s);
@@ -851,17 +852,15 @@ VIEWS.coach = function () {
   const has = !!S.settings.apiKey;
   main.innerHTML = `
   ${backHTML('crescita', 'Riflessioni')}
-  ${heroHTML({ art: pic('ko-legge'), title: 'Coach', sub: 'Kō ti ascolta · con Gemini', acts: `${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings">Impostazioni IA</button>` })}
-  ${has ? '' : `<div class="card onboard" style="margin-bottom:14px"><h3>Collega Gemini (gratis)</h3>
-    <ol style="margin:4px 0 10px;padding-left:20px"><li>Vai su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con il tuo account Google.</li><li>Premi <b>Create API key</b> (il livello gratuito basta).</li><li>Incolla la chiave in <b>Impostazioni ⚙️ → Gemini</b>.</li></ol>
-    <div class="small muted">La chiave resta sul tuo dispositivo (e nel tuo Drive, se hai collegato il ponte). Quando usi il coach, il riepilogo dei tuoi impegni viene inviato a Google per generare la risposta. Senza chiave, Kō funziona lo stesso con i suggerimenti interni.</div>
-    <div style="margin-top:10px"><button class="btn pri" data-act="settings">Apri le impostazioni</button></div></div>`}
-  <div class="card">
-    <div class="chat" id="chat">${S.chat.length ? S.chat.map(msgHTML).join('') : `<div class="empty">Chiedimi come organizzare la settimana, come scegliere le priorità o come avvicinarti ai tuoi obiettivi.<br>Conosco i tuoi impegni, obiettivi, abitudini e diario.</div>`}</div>
-    <div class="quicks">${QUICKS.map(q => `<button class="chip" data-act="chat-quick" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+  ${heroHTML({ art: pic('ko-legge'), title: 'Coach', sub: 'Kō ti ascolta · con Gemini', acts: `${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings" data-sez="gemini">Impostazioni IA</button>` })}
+  ${has ? '' : `<div class="card coach-off"><div class="ap-art">${pic('ko-osserva')}</div><h3>Serve una chiave Gemini, gratis</h3>
+    <div class="quick"><a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">1 · Crea la chiave</a><button class="btn pri" data-act="settings" data-sez="gemini">2 · Incollala qui</button></div></div>`}
+  ${has ? `<div class="card">
+    <div class="chat" id="chat">${S.chat.length ? S.chat.map(msgHTML).join('') : `<div class="empty">Chiedimi qualcosa.</div>`}</div>
+    <div class="quicks">${QUICKS.map((q, i) => `<button class="chip" data-act="chat-quick" data-q="${esc(q)}">${QUICKS_BREVI[i]}</button>`).join('')}</div>
     <form class="chat-in" data-form="chat"><textarea name="q" rows="2" placeholder="Scrivi al coach… (Invio per inviare, Maiusc+Invio per andare a capo)" ${has ? '' : 'disabled'}></textarea><button class="btn pri" ${has ? '' : 'disabled'}>Invia</button></form>
-  </div>`;
-  const c = $('#chat'); c.scrollTop = c.scrollHeight;
+  </div>` : ''}`;
+  const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight;
 };
 function msgHTML(m, i) {
   if (m.role === 'user') return `<div class="msg user">${esc(m.text)}</div>`;
@@ -981,7 +980,7 @@ function openOrganizer(scope) {
     <div id="oz-out" style="margin-top:12px"></div>`, true);
   let engine = 'local';
   sh.querySelectorAll('#oz-e button').forEach(b => b.onclick = () => {
-    if (b.dataset.v === 'ai' && !S.settings.apiKey) { toast('Per usare Gemini inserisci la chiave in Impostazioni', 'Apri', openSettings); return; }
+    if (b.dataset.v === 'ai' && !S.settings.apiKey) { toast('Per usare Gemini inserisci la chiave in Impostazioni', 'Apri', () => openSettings('gemini')); return; }
     engine = b.dataset.v; sh.querySelectorAll('#oz-e button').forEach(x => x.classList.toggle('on', x === b)); run();
   });
   const out = $('#oz-out', sh);
@@ -1025,7 +1024,7 @@ function planOne(id) {
 }
 
 /* ───────── impostazioni ───────── */
-function openSettings() {
+function openSettings(sez) {
   const s = S.settings;
   const sh = openModal(`<div class="mh"><h3>⚙️ Impostazioni</h3><button class="btn ghost" data-act="close">✕</button></div>
   <form id="setf">
@@ -1057,6 +1056,7 @@ function openSettings() {
     <div class="mf"><span class="sp"></span><button type="button" class="btn" data-act="close">Annulla</button><button class="btn pri">Salva</button></div>
   </form>`, true);
   const f = $('#setf', sh);
+  impostazioniAPagine(sh, typeof sez === 'string' ? sez : null);
   wirePonteSettings(sh);
   $('#catAdd', sh).onclick = () => $('#cats', sh).insertAdjacentHTML('beforeend', catEdHTML({ id: 'c' + uid(), name: '', color: '#' + Math.floor(Math.random() * 0xaaaaaa + 0x222222).toString(16).padStart(6, '0'), target: 0 }));
   $('#cats', sh).addEventListener('click', e => { const b = e.target.closest('[data-catdel]'); if (b) b.closest('.cat-ed').remove(); });
@@ -1173,7 +1173,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]');
   if (a && !a.matches('input,select')) { act(a.dataset.act, a, e); return; }
   if (e.target.closest('.chk')) return;
-  const o = e.target.closest('[data-open]'); if (o) { openEditor(o.dataset.open, o.dataset.ds || null); return; }
+  const o = e.target.closest('[data-open]'); if (o) { (typeof openScheda === 'function' ? openScheda : openEditor)(o.dataset.open, o.dataset.ds || null); return; }
   const col = e.target.closest('.gcol');
   if (col && !e.target.closest('.blk')) {
     const r = col.getBoundingClientRect(), m = Math.floor((+col.dataset.gs * 60 + (e.clientY - r.top) / +col.dataset.h * 60) / 30) * 30;
@@ -1184,7 +1184,7 @@ function act(name, el, e) {
   const id = el.dataset.id, t0 = today();
   switch (name) {
     case 'close': closeModal(); break;
-    case 'settings': openSettings(); break;
+    case 'settings': openSettings(el.dataset.sez || null); break;
     case 'cap-full': { const v = $('#capIn').value.trim(); openEditor(null, null, v ? cleanParsed(parseQuick(v)) : {}); $('#capIn').value = ''; preview(); break; }
     case 'new': openAggiungi(el.dataset.ds ? { date: el.dataset.ds } : {}); break;
     case 'new-cat': openAggiungi({ type: id }); break;
@@ -1217,7 +1217,8 @@ function act(name, el, e) {
       break;
     }
     case 'pie-done': { const t = taskById(id); if (!t) break; const ds = el.dataset.ds, v = !isDone(t, ds), before = gardenStats(), rect = el.getBoundingClientRect(); snapshotUndo(); setDone(t, ds, v); save(); refreshPie(); if (v) reward(before, rect); break; }
-    case 'pie-open': openEditor(id, el.dataset.ds || null); break;
+    case 'pie-list': UI.pieList = !UI.pieList; refreshPie(); break;
+    case 'pie-open': openScheda(id, el.dataset.ds || null); break;
     case 'pie-plant': openAggiungi({ date: el.dataset.ds, start: el.dataset.start }); break;
     case 'sp-mode': UI.spMode = el.dataset.v; render(); break;
     case 'tip-next': UI.tipShift++; render(); break;
@@ -1235,7 +1236,7 @@ function act(name, el, e) {
     case 'no-link': localStorage.setItem('ko-no-link', '1'); render(); break;
     case 'triage': openTriage(id || null); break;
     case 'use-hint': { const t = taskById(id); if (!t) break; snapshotUndo(); applyHint(t); save(); render(); toast(`«${esc(t.title)}» smistato${t.date ? ' → ' + fmtShort(t.date) + (t.start ? ' ' + t.start : '') : ''}`, 'Annulla', undo); break; }
-    case 'sync': if (ponteOn() && gServeAccesso().length) gRiconnetti(); else if (ponteOn()) syncAll(true); else if (gOn()) gAccedi(); else openSettings(); break;
+    case 'sync': if (ponteOn() && gServeAccesso().length) gRiconnetti(); else if (ponteOn()) syncAll(true); else if (gOn()) gAccedi(); else openSettings('google'); break;
     case 'g-login': gAccedi(); break;
     case 'g-ric': gRiconnetti(); break;
     case 'del': { snapshotUndo(); S.tasks = S.tasks.filter(x => x.id !== id); save(); render(); toast('Eliminato', 'Annulla', undo); break; }
@@ -1246,7 +1247,7 @@ function act(name, el, e) {
     case 'goal-step': { const g = S.goals.find(x => x.id === id); if (!g || !g.next) { toast('Scrivi prima il prossimo passo'); break; } snapshotUndo(); S.tasks.push(newTask({ title: g.next, type: g.area, prio: 2, dur: 45, notes: `Verso l’obiettivo: ${g.text}` })); g.next = ''; save(); render(); toast('Passo aggiunto agli sparsi', 'Annulla', undo); break; }
     case 'goal-ai': goalAI(id, el); break;
     case 'jopen': UI.jdate = el.dataset.ds; render(); break;
-    case 'chat-quick': if (!S.settings.apiKey) { openSettings(); break; } sendChat(el.dataset.q); break;
+    case 'chat-quick': if (!S.settings.apiKey) { openSettings('gemini'); break; } sendChat(el.dataset.q); break;
     case 'chat-clear': S.chat = []; save(); render(); break;
     case 'chat-extract': { const m = S.chat[+el.dataset.i]; if (!m) break; const items = listItems(m.text); openExtract(items); break; }
   }

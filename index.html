@@ -736,6 +736,37 @@ html[data-theme=notte] .sa-base{stroke:rgba(230,218,194,.12)}
 html[data-theme=notte] .sent-via .v1{stroke:#6b5f4c}
 @media (min-width:900px){.sent{height:var(--hd);max-width:none}.sent-via.mob{display:none}.sent-via.desk{display:block}
   .sasso-g{left:var(--xd);top:var(--yd);width:124px;height:116px}.sasso-g .sa-nota{left:50%!important;right:auto!important;top:calc(100% + 6px);transform:translateX(-50%)}.sett-tiles{max-width:640px}}
+/* ───── schermate divise in pagine ───── */
+.set-menu{grid-template-columns:repeat(2,1fr);margin:4px 0 12px}.set-menu .tile .ta{height:84px}.set-menu .tile .ta img{max-height:84px}
+.set-menu[hidden],.set-back[hidden],.set-sec[hidden]{display:none!important}
+.sez-pag{border-top:0;margin-top:0;padding-top:0}.sez-pag>h4{display:none}
+.set-back{margin-bottom:8px}
+.anno-parola{font:600 clamp(22px,6vw,34px)/1 var(--serif);letter-spacing:.06em;text-transform:uppercase;color:var(--moss);align-self:center;margin-bottom:24px;word-break:break-word}
+.anno-pag{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:560px;margin:0 auto}
+.anno-pag h2{font:500 28px var(--serif)}.ap-art{height:150px;display:flex;align-items:flex-end;justify-content:center}.ap-art img,.ap-art svg{max-height:150px;width:auto}
+.anno-pag .word{text-align:center;font:600 30px var(--serif);letter-spacing:.08em;text-transform:uppercase;width:100%}
+.anno-pag textarea{width:100%;text-align:center;font:italic 16px var(--serif)}
+.goal-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.goal-add input{flex:1;min-width:180px}
+.mesi12{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (min-width:900px){.mesi12{grid-template-columns:repeat(4,1fr)}}
+.carta-mese{border:0;background:none;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:var(--ink);position:relative;isolation:isolate;filter:drop-shadow(0 1.5px 1.2px rgba(90,70,40,.17))}
+.carta-mese::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--fibre),var(--washi),var(--card);-webkit-mask-box-image:url(img/strappo.svg) 16 / 16px round}
+.carta-mese.ora::before{background:var(--fibre),var(--washi),#f7efdb}
+.carta-mese b{font:500 17px var(--serif);text-transform:capitalize}.carta-mese small{color:var(--muted);font:italic 12.5px var(--serif)}
+.mm-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;width:100%}
+.mm-g i{aspect-ratio:1;border-radius:2px;background:var(--soft)}.mm-g i.v{background:transparent}.mm-g i.oggi{outline:2px solid var(--rust);outline-offset:0}
+.coach-off{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.coach-off h3{font:500 20px var(--serif)}
+.scheda .add-sum{max-width:460px}
+.add-sum .chip.vuoto{opacity:.6;font-style:italic}
+.add-sum .chip.fisso{cursor:default}
+.add-nota-v{max-width:440px;font:italic 15px var(--serif);color:var(--muted);white-space:pre-line}
+.add-g{font:italic 14px var(--serif);color:var(--muted)}
+.add-azioni{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.add-nota{width:100%;font:16px var(--serif);min-height:140px}
+.pq-mostra{display:block;margin:14px auto 0}
+.pq-altro{display:none}.pq-altro.on{display:block}
+@media (min-width:900px){.pq-mostra{display:none}.pq-altro{display:block;grid-column:2}}
+@media (max-width:899px){.solo-desk{display:none!important}}
 /* ═════════ Stile «carta e inchiostro» (scelto dall'utente) ═════════
    riquadri = fogli di carta di riso dai bordi strappati; pulsante principale = pennellata d'inchiostro;
    spunte = cerchio a pennello; priorità = timbro hanko; campi = riga tracciata a pennello */
@@ -805,8 +836,10 @@ html body .seg-tog button.on{background:var(--macchia) center/100% 100% no-repea
 <script src="arte.js"></script>
 <script src="app.js"></script>
 <script src="aggiungi.js"></script>
+<script src="scheda.js"></script>
 <script src="giornata.js"></script>
 <script src="settimana.js"></script>
+<script src="pagine.js"></script>
 <script src="ricompense.js"></script>
 <script src="sabbia.js"></script>
 <script src="config.js"></script>

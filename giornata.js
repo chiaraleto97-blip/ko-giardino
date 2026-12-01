@@ -97,14 +97,14 @@ function pieOrologio(ds, items, sel) {
   else centro = `<b class="big">${fmtDur(planned)}</b><span>pianificate</span><span class="lib">${fmtDur(free)} libere</span>`;
   const quadrante = `<div class="pq"><svg viewBox="-6 -6 372 372" role="img" aria-label="Le 24 ore della giornata">${g}</svg>
     <button class="pq-c${qualcosa ? ' on' : ''}" data-act="pie-sel" data-k="" aria-label="${qualcosa ? 'Togli la selezione' : 'Riepilogo'}">${centro}</button></div>`;
-  return quadrante + pieScheda(ds, selEv && selEv.o, selFree) + pieElenco(ds, items, selEv && selEv.o.t.id) + pieTipiBarra(ds, items);
+  return quadrante + pieScheda(ds, selEv && selEv.o, selFree) + pieAltro(pieElenco(ds, items, selEv && selEv.o.t.id) + pieTipiBarra(ds, items));
 }
 /* scheda sotto il quadrante */
 function pieScheda(ds, o, libero) {
   if (libero) return `<div class="pq-det" style="--c:var(--moss)"><h3>Libero dalle ${toHM(libero[0])} alle ${toHM(libero[1] % 1440)}</h3>
     <div class="pq-meta">${fmtDur(libero[1] - libero[0])} di spazio</div>
     <div class="pq-btns"><button class="btn pri" data-act="pie-plant" data-ds="${ds}" data-start="${toHM(libero[0])}">🌱 Pianta qui</button></div></div>`;
-  if (!o) return `<div class="pq-hint">Tocca un settore per vedere l'impegno</div>`;
+  if (!o) return `<div class="pq-hint">Tocca un settore</div>`;
   const t = o.t, c = catOf(t.type), a = toMin(t.start), b = a + (t.dur || 0);
   return `<div class="pq-det" style="--c:${c.color}"><h3>${esc(t.title)}</h3>
     <div class="pq-meta"><span>🕒 ${t.start}–${toHM(b % 1440)} · ${fmtDur(t.dur || 0)}</span><span class="chip" style="--c:${c.color}"><span class="dot"></span>${esc(c.name)}</span>
@@ -113,6 +113,8 @@ function pieScheda(ds, o, libero) {
     <div class="pq-btns"><button class="btn ${o.done ? '' : 'moss'}" data-act="pie-done" data-id="${t.id}" data-ds="${ds}">${o.done ? '↺ Da fare' : '✓ Fatto'}</button>
       <button class="btn" data-act="focus" data-id="${t.id}">◯ Concentrati</button><button class="btn" data-act="pie-open" data-id="${t.id}" data-ds="${ds}">Apri</button></div></div>`;
 }
+/* sul telefono l'elenco e le tipologie stanno dietro un pulsante (poche scritte per schermata); sul computer si vedono sempre */
+const pieAltro = html => `<button class="btn sm pq-mostra" data-act="pie-list">${UI.pieList ? 'Nascondi l\'elenco' : '☰ Elenco della giornata'}</button><div class="pq-altro${UI.pieList ? ' on' : ''}">${html}</div>`;
 /* elenco della giornata, in ordine di orario: tocca per evidenziare nel quadrante */
 function pieElenco(ds, items, selId) {
   if (!items.length) return `<div class="empty-art">${pic('ko-dorme')}Giornata libera</div>`;
