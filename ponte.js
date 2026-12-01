@@ -63,18 +63,19 @@ function dedupeGcal() {
      il codice è pubblico); gli altri restano spenti finché non li accende in Impostazioni.
    • Per chiunque altro colleghi i propri calendari: tutti accesi tranne Classroom. */
 const CAL_SCELTI = new Set(['kt9te9lolh', '1933wfd6hd7', '27mj5gdsxhx']);
-const CAL_REGOLA = 2;                                   // alzare per riapplicare la scelta una volta su tutti i dispositivi
-const calScelto = id => CAL_SCELTI.has(hashStr(String(id || '').toLowerCase()));
+const CAL_REGOLA = 3;                                   // alzare per riapplicare la scelta una volta su tutti i dispositivi
+const calScelto = id => CAL_SCELTI.has(hashStr(String(id || '').trim().toLowerCase()));
+const calMio = c => calScelto(c.id) || calScelto(c.nome);   // anche per nome: il calendario principale si chiama come l'indirizzo
 const isClassroomId = id => /classroom/i.test(String(id || ''));
 const calClassroom = c => isClassroomId(c.id || c.cal);
 function regolaCalendari(cals) {
   const off = S.gOff = S.gOff || {}, visti = new Set(S.gSeen || []), primaVolta = (S.settings.calPreset || 0) < CAL_REGOLA;
-  const mia = cals.some(c => calScelto(c.id));          // sono i calendari della proprietaria?
+  const mia = cals.some(calMio);          // sono i calendari della proprietaria?
   let cambiato = false;
   const metti = (id, spento) => { if (!!off[id] !== spento) { if (spento) off[id] = true; else delete off[id]; cambiato = true; } };
   cals.forEach(c => {
     if (calClassroom(c)) metti(c.id, true);
-    else if (mia && (primaVolta || !visti.has(c.id))) metti(c.id, !calScelto(c.id));
+    else if (mia) { if (calMio(c)) { if (primaVolta || !visti.has(c.id)) metti(c.id, false); } else if (primaVolta || !visti.has(c.id)) metti(c.id, true); }
     visti.add(c.id);
   });
   S.gSeen = [...visti];
@@ -352,7 +353,10 @@ function ponteSettingsHTML() {
     <div class="small muted">Sul telefono, nell’app Google Calendar, tieni attivo il calendario «Kō».</div>
     <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700" class="small">Come si crea un ponte</summary>
       <ol class="small" style="padding-left:20px;line-height:1.7"><li>📋 copia il codice (ha già la chiave)</li><li><a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> con l’account giusto → incolla → salva</li><li>Esegui il deployment → App web · Esegui come: Me · Accesso: Chiunque → autorizza</li><li>Incolla qui l’URL …/exec</li></ol></details>
-    ${cals.length ? `<div class="sub">Calendari da importare</div><div class="cal-list">${cals.map(c => `<div class="cal-row"><label><input type="checkbox" data-gon="${esc(c.id)}" ${off[c.id] ? '' : 'checked'}> <span class="dot" style="--c:${esc(c.colore || '#999')}"></span> ${esc(c.nome)} <span class="muted small">${esc(c.acc || '')}</span></label><select data-gmap="${esc(c.id)}"><option value="">tipologia: dal titolo</option>${S.cats.map(k => `<option value="${k.id}" ${(S.gMap || {})[c.id] === k.id ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></div>`).join('')}</div><div class="small muted">Meno calendari scegli, più veloce è l’aggiornamento.</div>` : ''}
+    ${(() => { const mia = cals.some(calMio), principali = mia ? cals.filter(calMio) : cals, altri = mia ? cals.filter(c => !calMio(c)) : [], riga = c => `<div class="cal-row"><label><input type="checkbox" data-gon="${esc(c.id)}" ${off[c.id] ? '' : 'checked'}> <span class="dot" style="--c:${esc(c.colore || '#999')}"></span> ${esc(c.nome)} <span class="muted small">${esc(c.acc || '')}</span></label><select data-gmap="${esc(c.id)}"><option value="">tipologia: dal titolo</option>${S.cats.map(k => `<option value="${k.id}" ${(S.gMap || {})[c.id] === k.id ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></div>`;
+      return (cals.length ? `<div class="sub">Calendari da importare</div><div class="cal-list">${principali.map(riga).join('')}</div>` : '') +
+        (altri.length ? `<details class="small" style="margin-top:6px"><summary style="cursor:pointer">Altri calendari (${altri.length}), non importati</summary><div class="cal-list">${altri.map(riga).join('')}</div></details>` : '') +
+        (cals.length ? '<div class="small muted">Meno calendari scegli, più veloce è l’aggiornamento.</div>' : ''); })()}
     <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px">Se non riconosco la tipologia: <select id="pDef">${S.cats.map(c => `<option value="${c.id}" ${(S.settings.gDefault || 'altro') === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
   </div>`;
 }
