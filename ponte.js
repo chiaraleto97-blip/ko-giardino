@@ -295,13 +295,24 @@ async function spegniPromemoria() {
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); };
 const linkCollega = () => location.origin + location.pathname + '#collega=' + b64u(J({ ponti: pontiOk().filter(p => p.tipo !== 'google').map(({ id, nome, url, key, cal, drive, ver }) => ({ id, nome, url, key, cal, drive, ver })) }));
+// il link di collegamento AGGIUNGE i ponti a quelli già presenti (stesso id o stesso indirizzo = aggiornato), non li sostituisce
+function unisciPonti(nuovi) {
+  const out = PONTE.ponti.slice();
+  nuovi.forEach(n => {
+    const i = out.findIndex(p => p.id === n.id || (n.url && p.url === n.url));
+    if (i >= 0) { out[i] = { ...out[i], ...n }; return; }
+    if (n.drive && out.some(p => p.drive)) n = { ...n, drive: false }; // un solo account salva i dati
+    out.push(n);
+  });
+  PONTE.ponti = out;
+}
 function collegaDaTesto(txt) {
   txt = (txt || '').trim(); if (!txt) return false;
   const code = txt.includes('#collega=') ? txt.split('#collega=')[1] : txt;
   try {
     const d = JSON.parse(unb64u(code.replace(/\s/g, '')));
     if (!Array.isArray(d.ponti) || !d.ponti.length) throw new Error();
-    PONTE.ponti = d.ponti; PONTE.fresh = true; savePonte();
+    unisciPonti(d.ponti); PONTE.fresh = true; savePonte();
     STATO.cal = ''; STATO.drive = ''; render();
     koSay('Collegamento attivo! Leggo i calendari: ci vuole qualche secondo…', 'saluta');
     syncAll(true);
@@ -318,7 +329,7 @@ async function incollaLink() {
   const m = location.hash.match(/^#collega=(.+)$/); if (!m) return;
   try {
     const d = JSON.parse(unb64u(m[1]));
-    if (Array.isArray(d.ponti) && d.ponti.length) { PONTE.ponti = d.ponti; PONTE.fresh = true; savePonte(); setTimeout(() => koSay('Collegamento attivo! Leggo i calendari: ci vuole qualche secondo…', 'saluta'), 600); }
+    if (Array.isArray(d.ponti) && d.ponti.length) { unisciPonti(d.ponti); PONTE.fresh = true; savePonte(); setTimeout(() => koSay('Collegamento attivo! Leggo i calendari: ci vuole qualche secondo…', 'saluta'), 600); }
   } catch (e) { setTimeout(() => toast('⚠ Link di collegamento non valido'), 600); }
   history.replaceState(null, '', location.pathname + location.search);
 })();
