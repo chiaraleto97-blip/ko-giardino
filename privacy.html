@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kō · Privacy</title>
+<link rel="icon" href="icon.svg">
+<style>
+  :root { --bg: #f6f0e4; --ink: #3b3a35; --soft: #7c7667; --line: #e2d8c4; --acc: #6f8a5b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1f1e1b; --ink: #ece5d6; --soft: #a59e8e; --line: #3a372f; --acc: #a5c08e; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 Georgia, 'Times New Roman', serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-weight: normal; font-size: 2em; margin: 0 0 4px; }
+  h2 { font-weight: normal; font-size: 1.25em; margin: 28px 0 6px; color: var(--acc); }
+  p, li { margin: 6px 0; }
+  .sub { color: var(--soft); margin-bottom: 24px; }
+  a { color: var(--acc); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kō · il giardino della mente</h1>
+  <p class="sub">Norme sulla privacy e termini d'uso · aggiornate al 1 dicembre 2026</p>
+
+  <h2>In breve</h2>
+  <p>Kō è un'agenda personale che funziona nel tuo browser. Non ha un server proprio: i tuoi dati restano sul tuo dispositivo e, se lo scegli, nel tuo Google Drive. Nessuno, nemmeno chi ha creato Kō, può leggerli.</p>
+
+  <h2>Cosa fa Kō con il tuo account Google</h2>
+  <p>Se premi «Accedi con Google», Kō chiede questi permessi e li usa solo per quanto scritto qui:</p>
+  <ul>
+    <li><b>Indirizzo email</b>: per mostrare quale account hai collegato.</li>
+    <li><b>Lettura dei calendari</b> (<code>calendar.readonly</code>): per mostrare i tuoi impegni nelle viste di Kō. Kō non modifica né cancella eventi dei tuoi calendari.</li>
+    <li><b>Dati dell'app su Drive</b> (<code>drive.appdata</code>): per salvare una copia dei tuoi dati di Kō in una cartella nascosta riservata all'app, così li ritrovi su altri dispositivi. Kō non vede gli altri file del tuo Drive.</li>
+    <li><b>Calendari creati dall'app</b> (<code>calendar.app.created</code>), solo se attivi i promemoria: per creare il calendario «Kō» con le notifiche dei tuoi impegni. Kō modifica solo quel calendario.</li>
+  </ul>
+
+  <h2>Dove finiscono i dati</h2>
+  <p>Le richieste partono dal tuo browser e vanno direttamente a Google. I dati ricevuti restano nella memoria del browser e nel tuo Drive. Kō non li invia ad altri servizi, non li vende, non li usa per pubblicità e non li usa per addestrare modelli di intelligenza artificiale.</p>
+  <p>L'uso delle informazioni ricevute dalle API di Google rispetta le <a href="https://developers.google.com/terms/api-services-user-data-policy">Norme relative ai dati utente dei servizi API di Google</a>, compresi i requisiti di uso limitato.</p>
+
+  <h2>Assistente Gemini (facoltativo)</h2>
+  <p>Se inserisci una tua chiave Gemini nelle impostazioni, i testi che chiedi di elaborare vengono inviati a Google Gemini con quella chiave. I dati dei calendari e di Drive non vengono inviati automaticamente.</p>
+
+  <h2>Come togliere l'accesso</h2>
+  <p>In Kō: Impostazioni, la ✕ accanto all'account Google («Scollega»). Oppure da <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Per cancellare tutto, cancella i dati del sito dal browser; la copia su Drive si elimina da Drive → Impostazioni → Gestisci app → Kō → «Elimina dati app nascosti».</p>
+
+  <h2>Termini d'uso</h2>
+  <p>Kō è gratuito e offerto così com'è, senza garanzie. Usalo per organizzare il tuo tempo; non affidare a Kō scadenze critiche senza un promemoria di riserva.</p>
+
+  <h2>Contatti</h2>
+  <p>Domande o segnalazioni: <a href="https://github.com/chiaraleto97-blip/ko-giardino/issues">pagina delle segnalazioni del progetto</a>, oppure l'indirizzo di assistenza mostrato nella schermata di accesso di Google.</p>
+
+  <hr>
+  <p><a href="./">← Torna a Kō</a></p>
+</main>
+</body>
+</html>
