@@ -40,6 +40,19 @@
   },
   "shortcuts": [
     {
+      "name": "La giornata",
+      "short_name": "Giornata",
+      "description": "Il quadrante delle 24 ore",
+      "url": "./index.html?azione=giornata",
+      "icons": [
+        {
+          "src": "img/sc-giornata.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Annota",
       "short_name": "Annota",
       "description": "Scrivi un pensiero o un impegno",

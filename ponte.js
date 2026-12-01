@@ -465,6 +465,7 @@ function riceviCondivisione() {
   if (azione === 'detta') setTimeout(() => { startVoice(); if (!REC) toast('Tocca 🎙 per dettare'); }, 400);
   if (azione === 'sparsi') go('sparsi', false);
   if (azione === 'oggi') go('oggi', false);
+  if (azione === 'giornata') go('oggi:giornata', false);
 }
 
 /* ───────── avvio dell'app ───────── */
