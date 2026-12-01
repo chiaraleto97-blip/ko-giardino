@@ -51,8 +51,8 @@ Prima le tavole vengono ingrandite ×4 con Real-ESRGAN (modello realesrgan-x4plu
 Desktop\LUPUS IN CODICE\_sorgenti-grafica\strumenti-esterni\realesrgan) e salvate in _tavole/x4/:
   realesrgan-ncnn-vulkan.exe -i tavola.jpg -o x4\tavola.png -n realesrgan-x4plus-anime -s 4
 Dal 01/12 lo stile è quello «crema» (Kō color crema, icone ad acquerello): tavole _tavole/tavola-pose-crema.jpg,
-tavola-icone-crema.jpg, grande-*.jpg, scena-bonsai-giardino.jpg. Le pose che mancano nel nuovo stile usano la più vicina
-(ART_ALIAS in arte.js). Le ombre dipinte sulla carta diventano ombre semitrasparenti (vanno bene anche di notte).
+tavola-icone-crema.jpg, grande-*.jpg, scena-bonsai-giardino.jpg. Pose, bambù (3 fasi), casa, tazza e scena della settimana
+vengono da _tavole/tavola-mancanti.jpg; ART_ALIAS in arte.js copre i nomi vecchi delle pose. Le ombre dipinte sulla carta diventano ombre semitrasparenti (vanno bene anche di notte).
 Le 5 fasi del bonsai vengono invece dalle illustrazioni grandi _tavole/bonsai-nuovo-0…4.jpg (la 4 è la scena intera).
 Per sostituire un disegno che non viene dalle tavole basta un PNG trasparente in img/ con questi nomi:
   icona-lanterna.png icona-pennello.png icona-libro.png icona-montagna.png icona-tazza.png

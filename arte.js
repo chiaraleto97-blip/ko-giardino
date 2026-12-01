@@ -116,16 +116,17 @@ function ensoRing(pct, inner = '') {
 /* disegni dalle tavole dell'utente (img/*.webp, ritagliati con _tavole/ritaglia.py) */
 const ART_IMG = {};
 const ART_PRONTE = ['ko-medita', 'ko-cuscino', 'ko-osserva', 'ko-pietre', 'ko-crea',
-  'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3',
+  'ko-gioia', 'ko-annaffia', 'ko-dorme', 'ko-legge', 'ko-gru', 'ko-rastrello', 'ko-casa',
+  'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2',
   'icona-foglia', 'icona-sassi', 'icona-gru', 'icona-goccia', 'icona-germoglio', 'icona-enso', 'icona-lanterna', 'icona-libro', 'icona-montagna',
-  'icona-chochin', 'icona-pennello', 'icona-torii', 'icona-pagoda', 'icona-bonsai', 'icona-cielo', 'scena-percorso', 'scena-giardino', 'sabbia'];
+  'icona-chochin', 'icona-pennello', 'icona-torii', 'icona-pagoda', 'icona-bonsai', 'icona-cielo', 'icona-casa', 'icona-tazza', 'scena-percorso', 'scena-giardino', 'sabbia'];
 ART_PRONTE.forEach(n => { ART_IMG[n] = `img/${n}.webp`; });
 /* pose di Kō non ancora disegnate nel nuovo stile: si usa la più vicina */
-const ART_ALIAS = { 'ko-gioia': 'ko-osserva', 'ko-saluta': 'ko-osserva', 'ko-gru': 'ko-osserva', 'ko-annaffia': 'ko-osserva', 'ko-dorme': 'ko-cuscino', 'ko-legge': 'ko-crea', 'ko-origami': 'ko-crea' };
+const ART_ALIAS = { 'ko-saluta': 'ko-gioia', 'ko-origami': 'ko-gru', 'ko-piega': 'ko-gru', 'ko-germoglio': 'ko-osserva' };
 /* icone nuove senza un disegno vettoriale: usano quello più simile se l'immagine manca */
 Object.assign(ICON_SVG, { chochin: ICON_SVG.lanterna, pagoda: ICON_SVG.casa, bonsai: ICON_SVG.germoglio, cielo: ICON_SVG.gru });
 /* sostituzione facoltativa: un PNG con lo stesso nome in img/ prende il posto del disegno */
-const ART_NAMES = ['ko-gioia', 'ko-saluta', 'ko-dorme', ...Object.keys(ICON_SVG).map(k => 'icona-' + k)].filter(n => !ART_PRONTE.includes(n));
+const ART_NAMES = [...Object.keys(ICON_SVG).map(k => 'icona-' + k)].filter(n => !ART_PRONTE.includes(n));
 function probeArt(done) {
   let left = ART_NAMES.length, found = 0;
   ART_NAMES.forEach(n => { const i = new Image(); i.onload = () => { ART_IMG[n] = i.src; found++; if (!--left && found) done(); }; i.onerror = () => { if (!--left && found) done(); }; i.src = `img/${n}.png`; });

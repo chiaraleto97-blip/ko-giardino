@@ -680,7 +680,7 @@ VIEWS.settimana = function () {
   const title = a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MM[b.getMonth()]} ${b.getFullYear()}` : `${a.getDate()} ${MMs[a.getMonth()]} – ${b.getDate()} ${MMs[b.getMonth()]} ${b.getFullYear()}`;
   main.innerHTML = `
   ${heroHTML({
-    art: pic('scena-percorso'), cls: 'wide', title: 'Settimana', sub: title,
+    art: pic('scena-percorso'), cls: 'wide hero-banner', title: 'Settimana', sub: title,
     acts: `<button class="btn sm" data-act="week-prev">‹</button>${w !== mondayOf(t0) ? '<button class="btn sm" data-act="week-today">Questa</button>' : ''}<button class="btn sm" data-act="week-next">›</button><button class="btn pri" data-act="organize" data-scope="week">✨ Organizza</button>`
   })}
   <div class="grid-wk">
@@ -702,7 +702,7 @@ function balRow(c, m, editable) {
 }
 
 /* ───────── vista MESE ───────── */
-const SABBIA_TILE = (sub = 'traccia con il dito, respira') => `<button class="tile wide-tile" data-act="sand"><span class="wt-img" style="background-image:url('${ART_IMG.sabbia || ART_IMG['scena-giardino']}')"></span><span class="wt-tx"><b>Giardino di sabbia</b><small>${sub}</small></span></button>`;
+const SABBIA_TILE = (sub = 'traccia con il dito, respira') => `<button class="tile wide-tile" data-act="sand"><span class="wt-img" style="background-image:url('${ART_IMG.sabbia || ART_IMG['scena-giardino']}')"></span><span class="wt-ko">${pic('ko-rastrello')}</span><span class="wt-tx"><b>Giardino di sabbia</b><small>${sub}</small></span></button>`;
 VIEWS.mese = function () {
   const t0 = today(), m0 = UI.month || t0.slice(0, 7), [y, m] = m0.split('-').map(Number);
   const first = new Date(y, m - 1, 1), off = (first.getDay() + 6) % 7, nd = new Date(y, m, 0).getDate();
@@ -830,10 +830,10 @@ VIEWS.crescita = function () {
     ${SABBIA_TILE('il rastrello, la sabbia, il silenzio')}
     ${tileHTML('crescita:giardino', bonsai(g.bonsai), 'Il giardino', `${g.total} compiti fatti`)}
     ${tileHTML('crescita:diario', pic('ko-crea'), 'Diario', j ? 'scritto oggi ✓' : 'due minuti, stasera')}
-    ${tileHTML('crescita:abitudini', pic('icona-goccia'), 'Abitudini', S.habits.length ? `${hOggi} di ${S.habits.length} oggi` : 'piccole e costanti')}
+    ${tileHTML('crescita:abitudini', pic('ko-annaffia'), 'Abitudini', S.habits.length ? `${hOggi} di ${S.habits.length} oggi` : 'piccole e costanti')}
     ${tileHTML('crescita:consigli', pic('icona-chochin'), 'Consigli', ins.length ? `${Math.min(ins.length, 4)} per te` : 'tutto in equilibrio')}
     ${tileHTML('crescita:equilibrio', pic('ko-pietre'), 'Equilibrio', 'la tua settimana')}
-    ${tileHTML('coach', pic('ko-medita'), 'Coach', 'parla con Kō')}
+    ${tileHTML('coach', pic('ko-legge'), 'Coach', 'parla con Kō')}
   </div>`;
 };
 VIEWS['crescita:giardino'] = function () {
@@ -862,7 +862,7 @@ VIEWS['crescita:diario'] = function () {
 VIEWS['crescita:abitudini'] = function () {
   const t0 = today(), last7 = range(0, 7).map(i => addDays(t0, i - 6));
   main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
-  ${heroHTML({ art: pic('icona-goccia'), title: 'Abitudini', sub: 'goccia dopo goccia' })}
+  ${heroHTML({ art: pic('ko-annaffia'), title: 'Abitudini', sub: 'goccia dopo goccia' })}
   <div class="card">
     ${S.habits.map(h => `<div class="habit"><span class="hn">${esc(h.name)}</span>${last7.map(d => `<button class="hd ${h.log?.[d] ? 'on' : ''}" data-act="habit" data-id="${h.id}" data-ds="${d}" title="${fmtLong(d)}">${GGs[parseD(d).getDay()].slice(0, 2)}</button>`).join('')}<span class="streak">${streak(h) ? '🔥' + streak(h) : ''}</span><button class="btn sm ghost danger" data-act="habit-del" data-id="${h.id}" title="Elimina">✕</button></div>`).join('') || '<div class="empty">Bere acqua, 10 minuti di lettura, una camminata…</div>'}
     <form data-form="habit-add" style="display:flex;gap:6px;margin-top:12px"><input type="text" name="name" placeholder="Nuova abitudine" style="flex:1" required><button class="btn pri">Aggiungi</button></form>
@@ -899,7 +899,7 @@ VIEWS.coach = function () {
   const has = !!S.settings.apiKey;
   main.innerHTML = `
   ${backHTML('crescita', 'Riflessioni')}
-  ${heroHTML({ art: pic('ko-medita'), title: 'Coach', sub: 'Kō ti ascolta · con Gemini', acts: `${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings">Impostazioni IA</button>` })}
+  ${heroHTML({ art: pic('ko-legge'), title: 'Coach', sub: 'Kō ti ascolta · con Gemini', acts: `${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings">Impostazioni IA</button>` })}
   ${has ? '' : `<div class="card onboard" style="margin-bottom:14px"><h3>Collega Gemini (gratis)</h3>
     <ol style="margin:4px 0 10px;padding-left:20px"><li>Vai su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con il tuo account Google.</li><li>Premi <b>Create API key</b> (il livello gratuito basta).</li><li>Incolla la chiave in <b>Impostazioni ⚙️ → Gemini</b>.</li></ol>
     <div class="small muted">La chiave resta sul tuo dispositivo (e nel tuo Drive, se hai collegato il ponte). Quando usi il coach, il riepilogo dei tuoi impegni viene inviato a Google per generare la risposta. Senza chiave, Kō funziona lo stesso con i suggerimenti interni.</div>
@@ -1302,7 +1302,7 @@ document.addEventListener('change', e => {
   if (a === 'sp-prio') { UI.spPrio = el.value; render(); }
   if (a === 'jdate' && el.value) { UI.jdate = el.value; render(); }
   if (el.dataset.catTarget) { const c = S.cats.find(x => x.id === el.dataset.catTarget); if (c) { c.target = +el.value || 0; save(); render(); } }
-  if (el.dataset.goalProg) { const g = S.goals.find(x => x.id === el.dataset.goalProg); if (g) { g.progress = +el.value; save(); if (g.progress === 100) celebrateOverlay('Obiettivo raggiunto', esc(g.text), 'Fermati un momento a celebrarlo: hai trasformato un’intenzione in realtà.', koSVG('gioia')); render(); } }
+  if (el.dataset.goalProg) { const g = S.goals.find(x => x.id === el.dataset.goalProg); if (g) { g.progress = +el.value; save(); if (g.progress === 100) celebrateOverlay('Obiettivo raggiunto', esc(g.text), 'Fermati un momento a celebrarlo: hai trasformato un’intenzione in realtà.', pic('ko-gioia')); render(); } }
   if (el.dataset.goalNext) { const g = S.goals.find(x => x.id === el.dataset.goalNext); if (g) { g.next = el.value.trim(); save(); } }
   if (el.dataset.vision) { S.vision[el.dataset.vision] = el.value.trim(); save(); }
 });

@@ -44,7 +44,7 @@ function completionsByDay() {
   return m;
 }
 const BONSAI = [[0, 'Semina', 'Il seme è nella terra.'], [3, 'Germoglio', 'Le prime foglie si aprono.'], [12, 'Crescita e formazione', 'Il tronco prende forma.'], [35, 'Bonsai giovane', 'I rami trovano il loro equilibrio.'], [80, 'Bonsai maturo', 'Radici profonde, chioma serena.']];
-const BAMBU = [[0, 'Germoglio di bambù', 'Un giorno alla volta.'], [2, 'Crescita rapida', 'La costanza dà slancio.'], [5, 'Canne e foglie', 'Il ritmo diventa abitudine.'], [12, 'Bambù stabile', 'Flessibile e forte, come te.']];
+const BAMBU = [[0, 'Crescita rapida', 'Un giorno alla volta: il germoglio spunta.'], [3, 'Canne e foglie', 'Il ritmo diventa abitudine.'], [8, 'Boschetto completo', 'Flessibile e forte, come te.']];
 const stageOf = (tab, n) => { let s = 0; tab.forEach(([th], i) => { if (n >= th) s = i; }); return s; };
 function dayStreak(m) {
   let d = today(), n = 0; if (!m[d]) d = addDays(d, -1);
@@ -132,7 +132,7 @@ function reward(before, rect) {
     if (after.bonsai > before.bonsai) celebrateOverlay('Il tuo bonsai è cresciuto', BONSAI[after.bonsai][1], BONSAI[after.bonsai][2] + ` ${after.total} compiti completati.`, bonsai(after.bonsai));
     else if (after.bambu > before.bambu) celebrateOverlay('Il bambù si alza', BAMBU[after.bambu][1], `${after.streak} giorni di fila. ${BAMBU[after.bambu][2]}`, bamboo(after.bambu));
     else if (after.dayTot >= 2 && after.dayDone === after.dayTot && before.dayDone < before.dayTot) celebrateOverlay('Giornata in armonia', 'La lanterna è accesa', 'Hai completato tutto ciò che avevi scelto per oggi. Ora riposa: anche questo fa parte del cammino.', lantern(1));
-    else if (after.cranes > before.cranes) celebrateOverlay('Una nuova gru di carta', `Gru n. ${after.cranes}`, 'Dieci compiti completati, piegati in una gru. Mille gru, dice la leggenda, realizzano un desiderio.', `<div style="width:190px;margin:0 auto">${pic('icona-gru')}</div>`);
+    else if (after.cranes > before.cranes) celebrateOverlay('Una nuova gru di carta', `Gru n. ${after.cranes}`, 'Dieci compiti completati, piegati in una gru. Mille gru, dice la leggenda, realizzano un desiderio.', pic('ko-gru'));
     else koSay(FRASI[Math.floor(Math.random() * FRASI.length)]);
   }, 450);
 }

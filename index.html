@@ -474,7 +474,9 @@ html[data-theme=notte] .celebrate{background:radial-gradient(circle,rgba(90,70,3
   .pagehead h2{font-size:24px}
   .tracker{flex-wrap:nowrap;gap:8px}.tracker .enso-ring{width:84px}.enso-in b{font-size:19px}.strip{min-width:0}
 }
-img.art-img[src$="bonsai-4.webp"]{border-radius:18px;box-shadow:0 6px 16px rgba(90,70,40,.18);filter:none!important}
+.gtile img.art-img[src*="bambu-"]{aspect-ratio:auto;width:auto;height:168px;max-width:100%;object-fit:cover}
+.celebrate .cart img.art-img[src*="bambu-"]{width:auto;max-width:100%;height:230px}
+img.art-img[src*="bambu-"],img.art-img[src$="bonsai-4.webp"]{border-radius:18px;box-shadow:0 6px 16px rgba(90,70,40,.18);filter:none!important}
 .crane-ghost img,.crane-ghost svg{width:120px;max-width:70%;margin:0 auto;opacity:.35;filter:grayscale(.4)}
 
 /* ───── vista MESE ───── */
@@ -505,12 +507,15 @@ img.art-img[src$="bonsai-4.webp"]{border-radius:18px;box-shadow:0 6px 16px rgba(
 .mdl{font-size:13px;color:var(--rust);padding:6px 2px;cursor:pointer}
 .small-art img,.small-art svg{width:120px}
 @media(min-width:861px){.hero.wide{flex-direction:row;align-items:center;padding:14px 24px;gap:24px}.hero.wide .art{width:380px;height:auto;flex:none;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(90,70,40,.12)}.hero.wide .art img{height:auto}.hero.wide .hx{padding:0;flex-direction:column;align-items:flex-start}.hero.wide .hx h2{font-size:38px}.hero.wide .acts{margin:12px 0 0}}
+@media(min-width:861px){.hero.wide.hero-banner{flex-direction:column;align-items:stretch;padding:0;gap:0}.hero.wide.hero-banner .art{width:100%;border-radius:0;box-shadow:none}.hero.wide.hero-banner .art img{width:100%;height:auto}.hero.wide.hero-banner .hx{padding:12px 24px 16px;flex-direction:row;align-items:center;gap:6px 16px;flex-wrap:wrap}.hero.wide.hero-banner .acts{margin:0 0 0 auto}}
 
 /* tessera larga: il giardino di sabbia */
 .tile.wide-tile{grid-column:1/-1;flex-direction:row;padding:0!important;overflow:hidden;min-height:150px;position:relative;align-items:stretch;text-align:left;border-color:color-mix(in srgb,var(--wood) 35%,var(--line))}
 .wide-tile .wt-img{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
 .wide-tile:hover .wt-img{transform:scale(1.04)}
-.wide-tile .wt-tx{position:relative;margin-top:auto;padding:40px 20px 14px;width:100%;background:linear-gradient(transparent,rgba(30,22,12,.58));color:#fbf3e4}
+.wide-tile .wt-ko{position:absolute;right:4%;bottom:0;height:88%;z-index:1;display:flex;align-items:flex-end;pointer-events:none}
+.wide-tile .wt-ko img{height:100%;width:auto;filter:drop-shadow(0 6px 10px rgba(40,28,14,.35))}
+.wide-tile .wt-tx{position:relative;z-index:2;margin-top:auto;padding:40px 20px 14px;width:100%;background:linear-gradient(transparent,rgba(30,22,12,.58));color:#fbf3e4}
 .wide-tile .wt-tx b{font:500 24px var(--serif);margin:0;text-shadow:0 1px 6px rgba(0,0,0,.4)}
 .wide-tile .wt-tx small{color:#efe3cc;font:italic 500 15px var(--serif);display:block;margin-top:2px}
 
