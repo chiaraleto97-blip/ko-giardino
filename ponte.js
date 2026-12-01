@@ -53,10 +53,19 @@ function guessCat(title) {
 }
 /* id stabile per gli eventi: uguale su tutti i dispositivi */
 function hashStr(s) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
+/* lo stesso impegno può arrivare da più calendari (es. un invito: è nel calendario della scuola, nel tuo
+   e in quello di chi l'ha creato) o da più collegamenti allo stesso account: si mostra una volta sola.
+   Uguale = stesso titolo, stesso giorno, stesso orario. */
+const gNorm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const gChiave = t => gNorm(t.title) + '|' + t.date + '|' + (t.start || 'tutto');
 function dedupeGcal() {
-  const best = new Map(), score = t => (t.done ? 4 : 0) + (t.typeSet ? 2 : 0) + (t.notes ? 1 : 0);
+  const score = t => (t.done ? 4 : 0) + (t.typeSet ? 2 : 0) + (t.notes ? 1 : 0);
+  const meglio = (t, o) => !o || score(t) > score(o) || (score(t) === score(o) && String(t.gid) < String(o.gid));
+  const best = new Map(), bestK = new Map();
   S.tasks.forEach(t => { if (t.ext === 'gcal' && t.gid) { const o = best.get(t.gid); if (!o || score(t) > score(o)) best.set(t.gid, t); } });
   S.tasks = S.tasks.filter(t => !(t.ext === 'gcal' && t.gid) || best.get(t.gid) === t);
+  S.tasks.forEach(t => { if (t.ext === 'gcal') { const k = gChiave(t); if (meglio(t, bestK.get(k))) bestK.set(k, t); } });
+  S.tasks = S.tasks.filter(t => t.ext !== 'gcal' || bestK.get(gChiave(t)) === t);
 }
 /* calendari da importare.
    • I calendari delle classi di Classroom non si importano mai (il loro codice contiene «classroom», es. c_classroom…@group.calendar.google.com).
@@ -116,7 +125,7 @@ async function syncCalendar(manual = false) {
 const canRender = () => !DR && !FOCUS && $('#modal').classList.contains('hidden') && !document.activeElement?.matches?.('input,textarea');
 function mergeEvents(list, from, to, okP) {
   const old = new Map(S.tasks.filter(t => t.ext === 'gcal').map(t => [t.gid, t]));
-  const hidden = new Set(S.gHidden || []), map = S.gMap || {};
+  const hidden = new Set(S.gHidden || []), hiddenK = new Set(S.gHiddenK || []), map = S.gMap || {};
   S.tasks = S.tasks.filter(t => !(t.ext === 'gcal' && t.date >= from && t.date <= to && (!t.pid || okP.includes(t.pid))));
   for (const ev of list) {
     const [sd, st] = ev.inizio.split('T'), [ed, et] = ev.fine.split('T');
@@ -125,7 +134,7 @@ function mergeEvents(list, from, to, okP) {
     else days = [sd];
     for (const ds of days) {
       if (ds < from || ds > to) continue;
-      const gid = ev.cal + '|' + ev.id + '|' + ds; if (hidden.has(gid)) continue;
+      const gid = ev.cal + '|' + ev.id + '|' + ds; if (hidden.has(gid) || hiddenK.has(gNorm(ev.titolo) + '|' + ds + '|' + (ev.tuttoIlGiorno ? 'tutto' : st))) continue;
       const o = old.get(gid);
       let start = null, dur = null;
       if (!ev.tuttoIlGiorno) { start = st; const a = toMin(st), b = ed === sd ? toMin(et) : 1440; dur = Math.max(5, Math.min(1440 - a, b - a)); }

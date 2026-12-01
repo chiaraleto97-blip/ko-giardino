@@ -440,6 +440,7 @@ function go(view, push = true) {
 /* il tasto «indietro» del telefono torna alla pagina precedente dell'app */
 window.addEventListener('popstate', e => {
   if (typeof ZEN !== 'undefined' && ZEN) { closeZen(true); return; }
+  if (typeof ADD !== 'undefined' && ADD) { closeAggiungi(true); return; }
   if (!$('#modal').classList.contains('hidden')) closeModal();
   if (typeof FOCUS !== 'undefined' && FOCUS) closeFocus();
   UI.view = e.state?.v || 'oggi'; render(); window.scrollTo({ top: 0 });
@@ -991,7 +992,7 @@ function openEditor(id, ds, preset) {
     toast(ex ? 'Impegno aggiornato' : (o.date ? `Aggiunto: ${fmtShort(o.date)}${o.start ? ' alle ' + o.start : ''}` : 'Aggiunto agli sparsi'), 'Annulla', undo);
   };
   sh.querySelector('[data-act="ed-del"]')?.addEventListener('click', () => {
-    if (ex.ext) { if (!confirm('Nascondere questo evento in Kō? Resta comunque su Google Calendar.')) return; S.gHidden = [...(S.gHidden || []), ex.gid]; }
+    if (ex.ext) { if (!confirm('Nascondere questo evento in Kō? Resta comunque su Google Calendar.')) return; S.gHidden = [...(S.gHidden || []), ex.gid]; if (typeof gChiave === 'function') S.gHiddenK = [...(S.gHiddenK || []), gChiave(ex)]; }
     else if (isRec(ex) && !confirm('È un impegno ricorrente: eliminare tutta la serie?')) return;
     snapshotUndo(); S.tasks = S.tasks.filter(x => x.id !== ex.id); save(); closeModal(); render(); toast('Impegno eliminato', 'Annulla', undo);
   });
@@ -1226,7 +1227,7 @@ document.addEventListener('click', e => {
   const col = e.target.closest('.gcol');
   if (col && !e.target.closest('.blk')) {
     const r = col.getBoundingClientRect(), m = Math.floor((+col.dataset.gs * 60 + (e.clientY - r.top) / +col.dataset.h * 60) / 30) * 30;
-    openEditor(null, null, { date: col.dataset.date, start: toHM(m), dur: 60 });
+    openAggiungi({ date: col.dataset.date, start: toHM(m) });
   }
 }, true);
 function act(name, el, e) {
@@ -1235,8 +1236,9 @@ function act(name, el, e) {
     case 'close': closeModal(); break;
     case 'settings': openSettings(); break;
     case 'cap-full': { const v = $('#capIn').value.trim(); openEditor(null, null, v ? cleanParsed(parseQuick(v)) : {}); $('#capIn').value = ''; preview(); break; }
-    case 'new': openEditor(null, null, { date: el.dataset.ds || null }); break;
-    case 'new-cat': openEditor(null, null, { type: id, dur: 45 }); break;
+    case 'new': openAggiungi(el.dataset.ds ? { date: el.dataset.ds } : {}); break;
+    case 'new-cat': openAggiungi({ type: id }); break;
+    case 'add-page': { const v = $('#capIn').value.trim(); $('#capIn').value = ''; preview(); openAggiungi(v ? { title: v } : {}); break; }
     case 'day-prev': UI.date = addDays(UI.date, -1); render(); break;
     case 'day-next': UI.date = addDays(UI.date, 1); render(); break;
     case 'day-today': UI.date = t0; render(); break;
