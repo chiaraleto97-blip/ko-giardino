@@ -516,58 +516,7 @@ function loadBar(mins) {
   return `<div class="lbar"><span style="width:${p}%;background:${col}"></span></div>`;
 }
 
-/* ───────── settogramma della giornata ───────── */
-function arcPath(cx, cy, m1, m2, ro, ri) {
-  m2 = Math.min(m2, m1 + 1439.5);
-  const ang = m => m / 1440 * 2 * Math.PI - Math.PI / 2, P = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-  const a1 = ang(m1), a2 = ang(m2), large = (m2 - m1) > 720 ? 1 : 0;
-  const [x1, y1] = P(a1, ro), [x2, y2] = P(a2, ro), [x3, y3] = P(a2, ri), [x4, y4] = P(a1, ri);
-  const f = n => n.toFixed(2);
-  return `M${f(x1)} ${f(y1)}A${ro} ${ro} 0 ${large} 1 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${ri} ${ri} 0 ${large} 0 ${f(x4)} ${f(y4)}Z`;
-}
-function settogramma(ds) {
-  const s = S.settings, items = itemsOn(ds), cx = 160, cy = 160, R = 132, r = 64;
-  const ss = toMin(s.sleepStart), se = toMin(s.sleepEnd), ds0 = toMin(s.dayStart), de = toMin(s.dayEnd);
-  let svg = `<svg viewBox="0 0 320 320" role="img" aria-label="Settogramma della giornata">`;
-  if (UI.pie === 'orologio') {
-    svg += `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="var(--soft)" stroke-width="${R - r}"/>`;
-    const sleep = ss > se ? [[ss, 1440], [0, se]] : [[ss, se]];
-    sleep.forEach(([a, b]) => { if (b > a) svg += `<path d="${arcPath(cx, cy, a, b, R, r)}" fill="var(--line)" opacity=".9"><title>Sonno ${toHM(a)}–${toHM(b)}</title></path>`; });
-    svg += `<path d="${arcPath(cx, cy, ds0, de, R + 5, R + 2)}" fill="var(--accent)" opacity=".5"><title>Giornata attiva ${s.dayStart}–${s.dayEnd}</title></path>`;
-    if (s.lunchOn) svg += `<path d="${arcPath(cx, cy, toMin(s.lunchStart), toMin(s.lunchEnd), R, r)}" fill="var(--muted)" opacity=".15"><title>Pausa pranzo</title></path>`;
-    items.filter(o => o.t.start).forEach(o => {
-      const a = toMin(o.t.start), b = a + Math.max(o.t.dur || 15, 6), c = catOf(o.t.type);
-      svg += `<path class="seg" data-open="${o.t.id}" data-ds="${ds}" d="${arcPath(cx, cy, a + 1, Math.min(b, 1440) - 1, R, r)}" fill="${c.color}" opacity="${o.done ? .4 : .95}" stroke="var(--card)" stroke-width="1"><title>${esc(o.t.title)} · ${o.t.start}–${toHM(b)} · ${esc(c.name)}${o.done ? ' · fatto' : ''}</title></path>`;
-    });
-    for (let h = 0; h < 24; h++) {
-      const a = h / 24 * 2 * Math.PI - Math.PI / 2, big = h % 3 === 0;
-      const x1 = cx + (R + 7) * Math.cos(a), y1 = cy + (R + 7) * Math.sin(a), x2 = cx + (R + (big ? 13 : 10)) * Math.cos(a), y2 = cy + (R + (big ? 13 : 10)) * Math.sin(a);
-      svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--muted)" stroke-width="${big ? 1.6 : .8}"/>`;
-      if (big) svg += `<text x="${(cx + (R + 22) * Math.cos(a)).toFixed(1)}" y="${(cy + (R + 22) * Math.sin(a) + 4).toFixed(1)}" text-anchor="middle" font-size="11" fill="var(--muted)">${h}</text>`;
-    }
-    if (ds === today()) {
-      const a = nowMin() / 1440 * 2 * Math.PI - Math.PI / 2;
-      svg += `<line x1="${cx + (r - 6) * Math.cos(a)}" y1="${cy + (r - 6) * Math.sin(a)}" x2="${cx + (R + 4) * Math.cos(a)}" y2="${cy + (R + 4) * Math.sin(a)}" stroke="#e0533d" stroke-width="2.5" stroke-linecap="round"/><circle cx="${cx + (R + 4) * Math.cos(a)}" cy="${cy + (R + 4) * Math.sin(a)}" r="4" fill="#e0533d"/>`;
-    }
-    const planned = items.filter(o => o.t.start).reduce((a, o) => a + Math.max(0, Math.min(toMin(o.t.start) + (o.t.dur || 0), de) - Math.max(toMin(o.t.start), ds0)), 0);
-    const free = Math.max(0, de - ds0 - planned - (s.lunchOn ? toMin(s.lunchEnd) - toMin(s.lunchStart) : 0));
-    svg += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)">${fmtDur(planned)}</text><text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="11" fill="var(--muted)">pianificate</text><text x="${cx}" y="${cy + 28}" text-anchor="middle" font-size="11" fill="var(--accent)">${fmtDur(free)} libere</text>`;
-  } else {
-    const m = minutesByCat([ds]); const awake = (de - ds0) - (s.lunchOn ? toMin(s.lunchEnd) - toMin(s.lunchStart) : 0);
-    const used = Object.values(m).reduce((a, b) => a + b, 0), free = Math.max(0, awake - used), tot = Math.max(used + free, 1);
-    let acc = 0; const segs = S.cats.filter(c => m[c.id]).map(c => ({ c, v: m[c.id] }));
-    if (free) segs.push({ c: { id: '_free', name: 'Tempo libero', color: 'var(--soft)' }, v: free });
-    segs.forEach(sg => { const a = acc / tot * 1440, b = (acc + sg.v) / tot * 1440; acc += sg.v; svg += `<path d="${arcPath(cx, cy, a, b, R, r - 20)}" fill="${sg.c.color}" stroke="var(--card)" stroke-width="2"><title>${esc(sg.c.name)}: ${fmtDur(sg.v)} (${Math.round(sg.v / tot * 100)}%)</title></path>`;
-      if (sg.v / tot > .07) { const mid = (a + b) / 2 / 1440 * 2 * Math.PI - Math.PI / 2, rr = (R + r - 20) / 2; svg += `<text x="${(cx + rr * Math.cos(mid)).toFixed(1)}" y="${(cy + rr * Math.sin(mid) + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${sg.c.id === '_free' ? 'var(--muted)' : '#fff'}">${Math.round(sg.v / tot * 100)}%</text>`; } });
-    svg += `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="12" fill="var(--muted)">per tipologia</text>`;
-  }
-  svg += '</svg>';
-  const m = minutesByCat([ds]), tot = Object.values(m).reduce((a, b) => a + b, 0) || 1;
-  const leg = S.cats.filter(c => m[c.id]).sort((a, b) => m[b.id] - m[a.id]).map(c => `<div class="li"><span class="dot" style="--c:${c.color}"></span><span class="n">${esc(c.name)}</span><span class="v">${fmtDur(m[c.id])} · ${Math.round(m[c.id] / tot * 100)}%</span></div>`).join('');
-  const nd = items.filter(o => o.done).length;
-  return `<div class="pie-wrap">${svg}<div class="legend">${leg || '<div class="muted small">Nessun impegno con durata in questa giornata.</div>'}
-    ${items.length ? `<div style="margin-top:8px"><div class="small muted" style="margin-bottom:4px">Completati ${nd} su ${items.length}</div><div class="progress"><span style="width:${nd / items.length * 100}%"></span></div></div>` : ''}</div></div>`;
-}
+/* settogramma della giornata: vedi giornata.js */
 
 /* ───────── griglia oraria (giorno e settimana) ───────── */
 function layoutLanes(items) {
@@ -647,7 +596,7 @@ VIEWS.oggi = function () {
 VIEWS['oggi:giornata'] = function () {
   const ds = UI.date;
   main.innerHTML = `${backHTML('oggi', 'Oggi')}
-  <div class="pagehead"><h2>La giornata <small style="text-transform:capitalize">${fmtShort(ds)}</small></h2><span class="sp"></span><span class="seg-tog"><button data-act="pie" data-v="orologio" class="${UI.pie === 'orologio' ? 'on' : ''}">24 ore</button><button data-act="pie" data-v="tipologie" class="${UI.pie === 'tipologie' ? 'on' : ''}">Tipologie</button></span></div>
+  <div class="pagehead"><button class="btn sm" data-act="day-prev" aria-label="Giorno prima">‹</button><h2>La giornata <small style="text-transform:capitalize">${fmtShort(ds)}</small></h2><button class="btn sm" data-act="day-next" aria-label="Giorno dopo">›</button><span class="sp"></span><span class="seg-tog"><button data-act="pie" data-v="orologio" class="${UI.pie === 'orologio' ? 'on' : ''}">24 ore</button><button data-act="pie" data-v="tipologie" class="${UI.pie === 'tipologie' ? 'on' : ''}">Tipologie</button></span></div>
   <div class="card pie-card big-pie">${settogramma(ds)}</div>`;
 };
 VIEWS['oggi:linea'] = function () {
@@ -1258,7 +1207,16 @@ function act(name, el, e) {
     case 'focus-free': openFocus(null); break;
     case 'theme': try { localStorage.setItem(THEME_KEY, el.dataset.v); } catch (er) { } applyTheme(); $$('[data-act=theme]').forEach(b => b.classList.toggle('on', b === el)); break;
     case 'sp-matrix': UI.spMode = 'matrice'; go('sparsi'); break;
-    case 'pie': UI.pie = el.dataset.v; render(); break;
+    case 'pie': UI.pie = el.dataset.v; UI.pieSel = null; render(); break;
+    case 'pie-sel': {
+      const k = el.dataset.k || '', uguale = UI.pieSel && UI.pieSel.ds === UI.date && UI.pieSel.k === k;
+      UI.pieSel = k && !uguale ? { ds: UI.date, k } : null; refreshPie();
+      if (el.classList.contains('pq-it') && UI.pieSel) document.querySelector('.pq')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      break;
+    }
+    case 'pie-done': { const t = taskById(id); if (!t) break; const ds = el.dataset.ds, v = !isDone(t, ds), before = gardenStats(), rect = el.getBoundingClientRect(); snapshotUndo(); setDone(t, ds, v); save(); refreshPie(); if (v) reward(before, rect); break; }
+    case 'pie-open': openEditor(id, el.dataset.ds || null); break;
+    case 'pie-plant': openAggiungi({ date: el.dataset.ds, start: el.dataset.start }); break;
     case 'sp-mode': UI.spMode = el.dataset.v; render(); break;
     case 'tip-next': UI.tipShift++; render(); break;
     case 'organize': openOrganizer(el.dataset.scope || 'week'); break;
