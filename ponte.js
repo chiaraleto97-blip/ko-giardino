@@ -57,6 +57,26 @@ function dedupeGcal() {
   S.tasks.forEach(t => { if (t.ext === 'gcal' && t.gid) { const o = best.get(t.gid); if (!o || score(t) > score(o)) best.set(t.gid, t); } });
   S.tasks = S.tasks.filter(t => !(t.ext === 'gcal' && t.gid) || best.get(t.gid) === t);
 }
+/* calendari da importare: i tre scelti dall'utente (scritti come impronte, non come indirizzi, perché il codice è pubblico).
+   I calendari delle classi di Classroom non si importano mai; gli altri restano spenti finché non li accendi in Impostazioni. */
+const CAL_SCELTI = new Set(['kt9te9lolh', '1933wfd6hd7', '27mj5gdsxhx']);
+const calScelto = id => CAL_SCELTI.has(hashStr(String(id || '').toLowerCase()));
+const calClassroom = c => /^classroom/i.test(c.id || c.cal || '');
+function regolaCalendari(cals) {
+  const off = S.gOff = S.gOff || {}, visti = new Set(S.gSeen || []), primaVolta = S.settings.calPreset !== 1;
+  let cambiato = false;
+  cals.forEach(c => {
+    if (calClassroom(c)) { if (!off[c.id]) { off[c.id] = true; cambiato = true; } }
+    else if (primaVolta || !visti.has(c.id)) {
+      const spento = !calScelto(c.id);
+      if (!!off[c.id] !== spento) { if (spento) off[c.id] = true; else delete off[c.id]; cambiato = true; }
+    }
+    visti.add(c.id);
+  });
+  S.gSeen = [...visti];
+  if (primaVolta) { S.settings.calPreset = 1; cambiato = true; }
+  return cambiato;
+}
 async function syncCalendar(manual = false) {
   const list = pontiOk().filter(p => p.cal);
   if (!list.length || STATO.busy) return;
@@ -72,12 +92,13 @@ async function syncCalendar(manual = false) {
   let n = 0;
   if (okP.length) {
     const seenCal = new Set(), koCal = new Set(cals.filter(c => c.nome === 'Kō').map(c => c.id));
-    S.gCals = [...(S.gCals || []).filter(c => c.pid && !okP.includes(c.pid)), ...cals].filter(c => { if (seenCal.has(c.id)) return false; seenCal.add(c.id); return true; });
+    const regole = regolaCalendari(cals);
+    S.gCals = [...(S.gCals || []).filter(c => c.pid && !okP.includes(c.pid)), ...cals].filter(c => { if (calClassroom(c) || seenCal.has(c.id)) return false; seenCal.add(c.id); return true; });
     const off = S.gOff || {}, seen = new Set();
-    const fin = evs.filter(e => { if (off[e.cal] || koCal.has(e.cal)) return false; const k = e.cal + '|' + e.id + '|' + e.inizio; if (seen.has(k)) return false; seen.add(k); return true; });
+    const fin = evs.filter(e => { if (off[e.cal] || koCal.has(e.cal) || /^classroom/i.test(e.cal || '')) return false; const k = e.cal + '|' + e.id + '|' + e.inizio; if (seen.has(k)) return false; seen.add(k); return true; });
     n = fin.length;
     mergeEvents(fin, from, to, okP);
-    localStorage.setItem(KEY, JSON.stringify(S));
+    if (regole) save(); else localStorage.setItem(KEY, JSON.stringify(S));
     if (canRender()) render();
   }
   STATO.cal = (okP.length ? `aggiornato alle ${hhmm()} · ${n} eventi` : '') + (errs.length ? ` ⚠ ${errs.join(' · ')}` : '');
@@ -310,7 +331,7 @@ const ponteRowHTML = p => `<div class="ponte-row" data-pid="${esc(p.id)}">
   <button type="button" class="btn sm p-copy" title="Copia il codice del ponte con questa chiave">📋</button><button type="button" class="btn sm ghost danger p-del" title="Rimuovi">✕</button></span></div>`;
 function ponteSettingsHTML() {
   if (!PONTE.ponti.length) { PONTE.ponti.push({ id: 'p' + uid(), nome: '', url: '', key: newKey(), cal: true, drive: true }); savePonte(); }
-  const cals = S.gCals || [], off = S.gOff || {}, vecchi = ponteDaAggiornare();
+  const cals = (S.gCals || []).filter(c => !calClassroom(c)), off = S.gOff || {}, vecchi = ponteDaAggiornare();
   return `<div class="set-sec"><h4>Google Calendar e Drive</h4>
     ${vecchi.length ? `<div class="banner" style="margin:6px 0 10px">${icon('germoglio')}<div style="flex:1"><b>Aggiorna il ponte</b> di ${vecchi.map(p => '«' + esc(p.nome) + '»').join(', ')}: salvataggio più sicuro, calendari più veloci, promemoria.
       <ol class="small" style="padding-left:18px;margin:6px 0 0;line-height:1.6"><li>📋 copia il codice della riga qui sotto</li><li>su <a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a> apri il progetto del ponte e incollalo al posto del vecchio → 💾 Salva</li><li><b>Esegui il deployment → Gestisci deployment → ✏ → Versione: Nuova versione → Esegui il deployment</b> (l’indirizzo non cambia)</li><li>qui: ↻ Sincronizza</li></ol></div></div>` : ''}
@@ -367,6 +388,7 @@ function readPonteSettings(sh) {
   S.gMap = S.gMap || {}; sh.querySelectorAll('[data-gmap]').forEach(s => { if (s.value) S.gMap[s.dataset.gmap] = s.value; else delete S.gMap[s.dataset.gmap]; });
   const offBefore = J(S.gOff || {});
   S.gOff = {}; sh.querySelectorAll('[data-gon]').forEach(c => { if (!c.checked) S.gOff[c.dataset.gon] = true; });
+  (S.gSeen || []).forEach(id => { if (/^classroom/i.test(id)) S.gOff[id] = true; });
   S.tasks.forEach(t => { if (t.ext === 'gcal' && !t.typeSet) t.type = S.gMap[t.cal] || guessCat(t.title) || S.settings.gDefault || 'altro'; });
   if ((was !== J(pontiOk().map(p => ({ ...p, ver: undefined }))) || offBefore !== J(S.gOff)) && ponteOn()) setTimeout(() => syncAll(true), 300);
 }
