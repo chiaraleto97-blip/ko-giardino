@@ -115,21 +115,33 @@ function ensoRing(pct, inner = '') {
 
 /* disegni dalle tavole dell'utente (img/*.webp, ritagliati con _tavole/ritaglia.py) */
 const ART_IMG = {};
-const ART_PRONTE = ['ko-medita', 'ko-gioia', 'ko-saluta', 'ko-dorme', 'ko-annaffia', 'ko-origami', 'ko-piega', 'ko-legge', 'ko-germoglio', 'ko-gru',
-  'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3', 'lanterna-0', 'lanterna-1', 'lanterna-2', 'lanterna-3',
-  'icona-foglia', 'icona-sassi', 'icona-gru', 'icona-goccia', 'icona-germoglio', 'icona-enso', 'scena-percorso', 'scena-giardino', 'scena-crescita', 'carta-washi', 'carta-scura', 'sabbia'];
+const ART_PRONTE = ['ko-medita', 'ko-cuscino', 'ko-osserva', 'ko-pietre', 'ko-crea',
+  'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3',
+  'icona-foglia', 'icona-sassi', 'icona-gru', 'icona-goccia', 'icona-germoglio', 'icona-enso', 'icona-lanterna', 'icona-libro', 'icona-montagna',
+  'icona-chochin', 'icona-pennello', 'icona-torii', 'icona-pagoda', 'icona-bonsai', 'icona-cielo', 'scena-percorso', 'scena-giardino', 'sabbia'];
 ART_PRONTE.forEach(n => { ART_IMG[n] = `img/${n}.webp`; });
+/* pose di Kō non ancora disegnate nel nuovo stile: si usa la più vicina */
+const ART_ALIAS = { 'ko-gioia': 'ko-osserva', 'ko-saluta': 'ko-osserva', 'ko-gru': 'ko-osserva', 'ko-annaffia': 'ko-osserva', 'ko-dorme': 'ko-cuscino', 'ko-legge': 'ko-crea', 'ko-origami': 'ko-crea' };
+/* icone nuove senza un disegno vettoriale: usano quello più simile se l'immagine manca */
+Object.assign(ICON_SVG, { chochin: ICON_SVG.lanterna, pagoda: ICON_SVG.casa, bonsai: ICON_SVG.germoglio, cielo: ICON_SVG.gru });
 /* sostituzione facoltativa: un PNG con lo stesso nome in img/ prende il posto del disegno */
-const ART_NAMES = ['ko-medita', 'ko-gioia', 'ko-saluta', 'ko-dorme', 'bonsai-0', 'bonsai-1', 'bonsai-2', 'bonsai-3', 'bonsai-4', 'bambu-0', 'bambu-1', 'bambu-2', 'bambu-3', 'lanterna-0', 'lanterna-1', 'lanterna-2', 'lanterna-3', ...Object.keys(ICON_SVG).map(k => 'icona-' + k)].filter(n => !ART_PRONTE.includes(n));
+const ART_NAMES = ['ko-gioia', 'ko-saluta', 'ko-dorme', ...Object.keys(ICON_SVG).map(k => 'icona-' + k)].filter(n => !ART_PRONTE.includes(n));
 function probeArt(done) {
   let left = ART_NAMES.length, found = 0;
   ART_NAMES.forEach(n => { const i = new Image(); i.onload = () => { ART_IMG[n] = i.src; found++; if (!--left && found) done(); }; i.onerror = () => { if (!--left && found) done(); }; i.src = `img/${n}.png`; });
 }
-const imgOr = (name, fallback, cls = '') => ART_IMG[name] ? `<img src="${ART_IMG[name]}" alt="" class="art-img ${cls}" draggable="false">` : fallback;
+const artName = n => ART_IMG[n] ? n : (ART_ALIAS[n] && ART_IMG[ART_ALIAS[n]] ? ART_ALIAS[n] : null);
+const imgOr = (name, fallback, cls = '') => { const n = artName(name); return n ? `<img src="${ART_IMG[n]}" alt="" class="art-img ${cls}" draggable="false">` : fallback; };
 /* disegno grande per le pagine */
 const pic = (name, cls = '') => imgOr(name, name.startsWith('ko-') ? koSVG(name.slice(3)) : (ICON_SVG[name.replace('icona-', '')] || koSVG('medita')), cls);
 const icon = (name, cls = 'ic') => `<span class="${cls}">${imgOr('icona-' + name, ICON_SVG[name] || ICON_SVG.foglia)}</span>`;
 const ko = (pose = 'medita', cls = 'ko') => `<span class="${cls}">${imgOr('ko-' + pose, koSVG(pose))}</span>`;
 const bonsai = s => imgOr('bonsai-' + s, bonsaiSVG(s));
 const bamboo = s => imgOr('bambu-' + s, bambooSVG(s));
-const lantern = lv => imgOr('lanterna-' + (lv >= 1 ? 3 : lv >= .5 ? 2 : lv > 0 ? 1 : 0), lanternSVG(lv));
+/* la lanterna di carta si accende man mano che completi la giornata (0 = spenta, 1 = piena luce) */
+function lantern(lv) {
+  lv = Math.max(0, Math.min(1, lv || 0));
+  if (!ART_IMG['icona-lanterna']) return lanternSVG(lv);
+  const f = `sepia(${(0.25 - 0.25 * lv).toFixed(2)}) saturate(${(0.7 + 0.45 * lv).toFixed(2)}) brightness(${(0.96 + 0.1 * lv).toFixed(2)}) drop-shadow(0 0 ${Math.round(4 + 34 * lv)}px rgba(255,186,90,${(0.15 + 0.7 * lv).toFixed(2)}))`;
+  return `<img src="${ART_IMG['icona-lanterna']}" alt="" class="art-img lanterna-img" style="filter:${f}" draggable="false">`;
+}

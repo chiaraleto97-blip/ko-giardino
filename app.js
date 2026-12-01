@@ -637,8 +637,8 @@ VIEWS.oggi = function () {
   <div class="tiles">
     ${tileHTML('oggi:giornata', pic('icona-enso'), 'La giornata', planned ? fmtDur(planned) + ' pianificate' : '24 ore')}
     ${tileHTML('oggi:linea', pic('icona-sassi'), 'Linea del tempo', 'trascina e sposta')}
-    ${tileHTML('sparsi', pic('ko-gru'), 'Sparsi', sp.length ? `${sp.length} da pianificare` : 'mente libera')}
-    ${tileHTML('', pic('ko-medita'), 'Concentrazione', 'un respiro, poi via', 'focus-free')}
+    ${tileHTML('sparsi', pic('icona-gru'), 'Sparsi', sp.length ? `${sp.length} da pianificare` : 'mente libera')}
+    ${tileHTML('', pic('ko-cuscino'), 'Concentrazione', 'un respiro, poi via', 'focus-free')}
     ${SABBIA_TILE()}
   </div>`;
 };
@@ -803,7 +803,7 @@ VIEWS.sparsi = function () {
   }
   main.innerHTML = `
   ${heroHTML({
-    art: pic('ko-gru'), title: 'Sparsi',
+    art: pic('ko-osserva'), title: 'Sparsi',
     sub: `${sparsi().length} da pianificare${daSmistare().length ? ` · ${daSmistare().length} da smistare` : ''}`,
     acts: `<button class="btn" data-act="voice" title="Detta uno o più impegni">🎙 Detta</button>${daSmistare().length ? `<button class="btn moss" data-act="triage">🧺 Smista (${daSmistare().length})</button>` : ''}<button class="btn pri" data-act="organize" data-scope="all">✨ Organizza</button>`
   })}
@@ -825,15 +825,15 @@ VIEWS.crescita = function () {
   const t0 = today(), ins = insights(), g = gardenStats(), j = S.journal[t0];
   const hOggi = S.habits.filter(h => h.log?.[t0]).length;
   main.innerHTML = `
-  ${heroHTML({ art: pic('ko-annaffia'), title: 'Riflessioni', sub: 'il tuo giardino interiore' })}
+  ${heroHTML({ art: pic('bonsai-4'), cls: 'wide', title: 'Riflessioni', sub: 'il tuo giardino interiore' })}
   <div class="tiles big">
     ${SABBIA_TILE('il rastrello, la sabbia, il silenzio')}
     ${tileHTML('crescita:giardino', bonsai(g.bonsai), 'Il giardino', `${g.total} compiti fatti`)}
-    ${tileHTML('crescita:diario', pic('ko-legge'), 'Diario', j ? 'scritto oggi ✓' : 'due minuti, stasera')}
+    ${tileHTML('crescita:diario', pic('ko-crea'), 'Diario', j ? 'scritto oggi ✓' : 'due minuti, stasera')}
     ${tileHTML('crescita:abitudini', pic('icona-goccia'), 'Abitudini', S.habits.length ? `${hOggi} di ${S.habits.length} oggi` : 'piccole e costanti')}
-    ${tileHTML('crescita:consigli', pic('lanterna-2'), 'Consigli', ins.length ? `${Math.min(ins.length, 4)} per te` : 'tutto in equilibrio')}
-    ${tileHTML('crescita:equilibrio', pic('icona-sassi'), 'Equilibrio', 'la tua settimana')}
-    ${tileHTML('coach', pic('ko-origami'), 'Coach', 'parla con Kō')}
+    ${tileHTML('crescita:consigli', pic('icona-chochin'), 'Consigli', ins.length ? `${Math.min(ins.length, 4)} per te` : 'tutto in equilibrio')}
+    ${tileHTML('crescita:equilibrio', pic('ko-pietre'), 'Equilibrio', 'la tua settimana')}
+    ${tileHTML('coach', pic('ko-medita'), 'Coach', 'parla con Kō')}
   </div>`;
 };
 VIEWS['crescita:giardino'] = function () {
@@ -847,7 +847,7 @@ VIEWS['crescita:diario'] = function () {
   const moods = ['😞', '😕', '😐', '🙂', '😄'];
   const past = Object.keys(S.journal).sort().reverse().filter(d => d !== jd).slice(0, 8);
   main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
-  ${heroHTML({ art: pic('ko-legge'), title: 'Diario della sera', sub: jd === t0 ? 'come è andata oggi?' : `<span style="text-transform:capitalize">${fmtLong(jd)}</span>`, acts: `<input type="date" value="${jd}" data-act-change="jdate" class="btn sm">` })}
+  ${heroHTML({ art: pic('ko-crea'), title: 'Diario della sera', sub: jd === t0 ? 'come è andata oggi?' : `<span style="text-transform:capitalize">${fmtLong(jd)}</span>`, acts: `<input type="date" value="${jd}" data-act-change="jdate" class="btn sm">` })}
   <div class="card" id="journal">
     <form data-form="journal">
       <div class="moods big">${moods.map((m, i) => `<button type="button" data-mood="${i + 1}" class="${j.mood === i + 1 ? 'on' : ''}">${m}</button>`).join('')}</div>
@@ -871,14 +871,14 @@ VIEWS['crescita:abitudini'] = function () {
 VIEWS['crescita:consigli'] = function () {
   const ins = insights(), tip = tipOfDay();
   main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
-  ${heroHTML({ art: pic('lanterna-2'), title: 'Consigli', sub: 'una luce sul cammino' })}
+  ${heroHTML({ art: pic('icona-chochin'), title: 'Consigli', sub: 'una luce sul cammino' })}
   <div class="card tip" style="margin-bottom:16px"><div class="tn">${esc(tip[0])}</div><div class="tb">${esc(tip[1])}</div><div style="margin-top:10px"><button class="btn sm" data-act="tip-next">Un altro</button></div></div>
   <div class="card">${ins.length ? ins.slice(0, 5).map(i => `<div class="ins">${icon(INS_IC[i.ic] || 'foglia')}<div class="tx">${i.tx}</div>${i.act ? `<button class="btn sm" data-act="${i.act}" data-id="${i.data || ''}" data-ds="${i.data || ''}" data-scope="${i.data || ''}">${i.label}</button>` : ''}</div>`).join('') : '<div class="empty">Tutto in equilibrio. Continua così! 🌿</div>'}</div>`;
 };
 VIEWS['crescita:equilibrio'] = function () {
   const wk = range(0, 7).map(i => addDays(mondayOf(today()), i)), mins = minutesByCat(wk);
   main.innerHTML = `${backHTML('crescita', 'Riflessioni')}
-  ${heroHTML({ art: pic('icona-sassi'), title: 'Equilibrio', sub: 'ore della settimana e ore che vorresti' })}
+  ${heroHTML({ art: pic('ko-pietre'), title: 'Equilibrio', sub: 'ore della settimana e ore che vorresti' })}
   <div class="card">${S.cats.map(c => balRow(c, mins[c.id] || 0, true)).join('')}</div>`;
 };
 
@@ -899,7 +899,7 @@ VIEWS.coach = function () {
   const has = !!S.settings.apiKey;
   main.innerHTML = `
   ${backHTML('crescita', 'Riflessioni')}
-  ${heroHTML({ art: pic('ko-origami'), title: 'Coach', sub: 'Kō ti ascolta · con Gemini', acts: `${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings">Impostazioni IA</button>` })}
+  ${heroHTML({ art: pic('ko-medita'), title: 'Coach', sub: 'Kō ti ascolta · con Gemini', acts: `${S.chat.length ? '<button class="btn sm" data-act="chat-clear">Nuova conversazione</button>' : ''}<button class="btn sm" data-act="settings">Impostazioni IA</button>` })}
   ${has ? '' : `<div class="card onboard" style="margin-bottom:14px"><h3>Collega Gemini (gratis)</h3>
     <ol style="margin:4px 0 10px;padding-left:20px"><li>Vai su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con il tuo account Google.</li><li>Premi <b>Create API key</b> (il livello gratuito basta).</li><li>Incolla la chiave in <b>Impostazioni ⚙️ → Gemini</b>.</li></ol>
     <div class="small muted">La chiave resta sul tuo dispositivo (e nel tuo Drive, se hai collegato il ponte). Quando usi il coach, il riepilogo dei tuoi impegni viene inviato a Google per generare la risposta. Senza chiave, Kō funziona lo stesso con i suggerimenti interni.</div>

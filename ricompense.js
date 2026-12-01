@@ -132,7 +132,7 @@ function reward(before, rect) {
     if (after.bonsai > before.bonsai) celebrateOverlay('Il tuo bonsai è cresciuto', BONSAI[after.bonsai][1], BONSAI[after.bonsai][2] + ` ${after.total} compiti completati.`, bonsai(after.bonsai));
     else if (after.bambu > before.bambu) celebrateOverlay('Il bambù si alza', BAMBU[after.bambu][1], `${after.streak} giorni di fila. ${BAMBU[after.bambu][2]}`, bamboo(after.bambu));
     else if (after.dayTot >= 2 && after.dayDone === after.dayTot && before.dayDone < before.dayTot) celebrateOverlay('Giornata in armonia', 'La lanterna è accesa', 'Hai completato tutto ciò che avevi scelto per oggi. Ora riposa: anche questo fa parte del cammino.', lantern(1));
-    else if (after.cranes > before.cranes) celebrateOverlay('Una nuova gru di carta', `Gru n. ${after.cranes}`, 'Dieci compiti completati, piegati in una gru. Mille gru, dice la leggenda, realizzano un desiderio.', `<div style="width:150px;margin:0 auto">${ICON_SVG.gru}</div>`);
+    else if (after.cranes > before.cranes) celebrateOverlay('Una nuova gru di carta', `Gru n. ${after.cranes}`, 'Dieci compiti completati, piegati in una gru. Mille gru, dice la leggenda, realizzano un desiderio.', `<div style="width:190px;margin:0 auto">${pic('icona-gru')}</div>`);
     else koSay(FRASI[Math.floor(Math.random() * FRASI.length)]);
   }, 450);
 }
