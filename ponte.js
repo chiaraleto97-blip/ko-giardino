@@ -57,24 +57,28 @@ function dedupeGcal() {
   S.tasks.forEach(t => { if (t.ext === 'gcal' && t.gid) { const o = best.get(t.gid); if (!o || score(t) > score(o)) best.set(t.gid, t); } });
   S.tasks = S.tasks.filter(t => !(t.ext === 'gcal' && t.gid) || best.get(t.gid) === t);
 }
-/* calendari da importare: i tre scelti dall'utente (scritti come impronte, non come indirizzi, perché il codice è pubblico).
-   I calendari delle classi di Classroom non si importano mai; gli altri restano spenti finché non li accendi in Impostazioni. */
+/* calendari da importare.
+   • I calendari delle classi di Classroom non si importano mai (il loro codice contiene «classroom», es. c_classroom…@group.calendar.google.com).
+   • Per la proprietaria dell'app restano accesi solo i tre calendari scelti (scritti come impronte, non come indirizzi:
+     il codice è pubblico); gli altri restano spenti finché non li accende in Impostazioni.
+   • Per chiunque altro colleghi i propri calendari: tutti accesi tranne Classroom. */
 const CAL_SCELTI = new Set(['kt9te9lolh', '1933wfd6hd7', '27mj5gdsxhx']);
+const CAL_REGOLA = 2;                                   // alzare per riapplicare la scelta una volta su tutti i dispositivi
 const calScelto = id => CAL_SCELTI.has(hashStr(String(id || '').toLowerCase()));
-const calClassroom = c => /^classroom/i.test(c.id || c.cal || '');
+const isClassroomId = id => /classroom/i.test(String(id || ''));
+const calClassroom = c => isClassroomId(c.id || c.cal);
 function regolaCalendari(cals) {
-  const off = S.gOff = S.gOff || {}, visti = new Set(S.gSeen || []), primaVolta = S.settings.calPreset !== 1;
+  const off = S.gOff = S.gOff || {}, visti = new Set(S.gSeen || []), primaVolta = (S.settings.calPreset || 0) < CAL_REGOLA;
+  const mia = cals.some(c => calScelto(c.id));          // sono i calendari della proprietaria?
   let cambiato = false;
+  const metti = (id, spento) => { if (!!off[id] !== spento) { if (spento) off[id] = true; else delete off[id]; cambiato = true; } };
   cals.forEach(c => {
-    if (calClassroom(c)) { if (!off[c.id]) { off[c.id] = true; cambiato = true; } }
-    else if (primaVolta || !visti.has(c.id)) {
-      const spento = !calScelto(c.id);
-      if (!!off[c.id] !== spento) { if (spento) off[c.id] = true; else delete off[c.id]; cambiato = true; }
-    }
+    if (calClassroom(c)) metti(c.id, true);
+    else if (mia && (primaVolta || !visti.has(c.id))) metti(c.id, !calScelto(c.id));
     visti.add(c.id);
   });
   S.gSeen = [...visti];
-  if (primaVolta) { S.settings.calPreset = 1; cambiato = true; }
+  if (primaVolta) { S.settings.calPreset = CAL_REGOLA; cambiato = true; }
   return cambiato;
 }
 async function syncCalendar(manual = false) {
@@ -95,9 +99,10 @@ async function syncCalendar(manual = false) {
     const regole = regolaCalendari(cals);
     S.gCals = [...(S.gCals || []).filter(c => c.pid && !okP.includes(c.pid)), ...cals].filter(c => { if (calClassroom(c) || seenCal.has(c.id)) return false; seenCal.add(c.id); return true; });
     const off = S.gOff || {}, seen = new Set();
-    const fin = evs.filter(e => { if (off[e.cal] || koCal.has(e.cal) || /^classroom/i.test(e.cal || '')) return false; const k = e.cal + '|' + e.id + '|' + e.inizio; if (seen.has(k)) return false; seen.add(k); return true; });
+    const fin = evs.filter(e => { if (off[e.cal] || koCal.has(e.cal) || isClassroomId(e.cal)) return false; const k = e.cal + '|' + e.id + '|' + e.inizio; if (seen.has(k)) return false; seen.add(k); return true; });
     n = fin.length;
     mergeEvents(fin, from, to, okP);
+    S.tasks = S.tasks.filter(t => !(t.ext === 'gcal' && (isClassroomId(t.cal) || (S.gOff || {})[t.cal])));
     if (regole) save(); else localStorage.setItem(KEY, JSON.stringify(S));
     if (canRender()) render();
   }
@@ -388,7 +393,7 @@ function readPonteSettings(sh) {
   S.gMap = S.gMap || {}; sh.querySelectorAll('[data-gmap]').forEach(s => { if (s.value) S.gMap[s.dataset.gmap] = s.value; else delete S.gMap[s.dataset.gmap]; });
   const offBefore = J(S.gOff || {});
   S.gOff = {}; sh.querySelectorAll('[data-gon]').forEach(c => { if (!c.checked) S.gOff[c.dataset.gon] = true; });
-  (S.gSeen || []).forEach(id => { if (/^classroom/i.test(id)) S.gOff[id] = true; });
+  (S.gSeen || []).forEach(id => { if (isClassroomId(id)) S.gOff[id] = true; });
   S.tasks.forEach(t => { if (t.ext === 'gcal' && !t.typeSet) t.type = S.gMap[t.cal] || guessCat(t.title) || S.settings.gDefault || 'altro'; });
   if ((was !== J(pontiOk().map(p => ({ ...p, ver: undefined }))) || offBefore !== J(S.gOff)) && ponteOn()) setTimeout(() => syncAll(true), 300);
 }
